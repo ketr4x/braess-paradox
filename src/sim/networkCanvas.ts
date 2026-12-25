@@ -1,0 +1,780 @@
+import {
+  EquilibriumResult,
+  RoadEdge,
+  RoadNode,
+  RoutePath,
+  TransitNetwork,
+} from './networkSolver';
+
+export interface CanvasOptions {
+  height?: number;
+  interactive?: boolean;
+  showFormulas?: boolean;
+  showFlowCounts?: boolean;
+  compact?: boolean;
+  onEdgeClick?: (edge: RoadEdge) => void;
+  onEdgeHover?: (edge: RoadEdge | null) => void;
+}
+
+interface CarParticle {
+  pathId: string;
+  edgeIndex: number;
+  t: number;
+  laneOffset: number;
+  phase: number;
+}
+
+interface RebelCar {
+  edgeIds: string[];
+  edgeIndex: number;
+  t: number;
+  active: boolean;
+  label: string;
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+const COLORS = {
+  ink: '#1D2327',
+  inkMuted: '#525C65',
+  paper: '#FAF7F0',
+  blueprint: '#EDE6D6',
+  border: '#D4CBB8',
+  sage: '#2E7D62',
+  amber: '#D48C1C',
+  terracotta: '#D94E34',
+  slateBlue: '#2C5270',
+  closed: '#B8AD98',
+};
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function lerpColor(hexA: string, hexB: string, t: number): string {
+  const c = Math.max(0, Math.min(1, t));
+  const a = parseInt(hexA.slice(1), 16);
+  const b = parseInt(hexB.slice(1), 16);
+  const r = Math.round(lerp((a >> 16) & 255, (b >> 16) & 255, c));
+  const g = Math.round(lerp((a >> 8) & 255, (b >> 8) & 255, c));
+  const bl = Math.round(lerp(a & 255, b & 255, c));
+  return `rgb(${r}, ${g}, ${bl})`;
+}
+
+export function congestionColor(ratio: number, kind: RoadEdge['kind']): string {
+  if (kind === 'shortcut') {
+    if (ratio > 0.05) return COLORS.terracotta;
+    return '#C86D52';
+  }
+  if (ratio <= 0.48) {
+    return lerpColor(COLORS.sage, COLORS.amber, ratio / 0.48);
+  }
+  return lerpColor(COLORS.amber, COLORS.terracotta, (ratio - 0.48) / 0.52);
+}
+
+export class TransitNetworkCanvas {
+  private canvas: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  private network: TransitNetwork;
+  private result: EquilibriumResult;
+  private options: CanvasOptions;
+
+  private width = 640;
+  private height = 340;
+  private dpr = 1;
+  private cars: CarParticle[] = [];
+  private rebelCar: RebelCar | null = null;
+  private hoveredEdgeId: string | null = null;
+  private selectedEdgeId: string | null = null;
+
+  private rafId: number | null = null;
+  private lastTime = 0;
+  private isVisible = true;
+  private isPaused = false;
+  private prefersReducedMotion = false;
+  private observer: IntersectionObserver | null = null;
+  private resizeObserver: ResizeObserver | null = null;
+  private onTickCallback: ((dt: number) => void) | null = null;
+
+  constructor(
+    canvas: HTMLCanvasElement,
+    network: TransitNetwork,
+    initialResult: EquilibriumResult,
+    options: CanvasOptions = {}
+  ) {
+    this.canvas = canvas;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('2D canvas context unavailable');
+    this.ctx = ctx;
+    this.network = network;
+    this.result = initialResult;
+    this.options = options;
+    this.height = options.height ?? 340;
+    this.prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    this.resize();
+    this.seedCars();
+    this.bindEvents();
+    this.startLoop();
+  }
+
+  public setOnTick(cb: (dt: number) => void): void {
+    this.onTickCallback = cb;
+  }
+
+  public setState(network: TransitNetwork, result: EquilibriumResult): void {
+    this.network = network;
+    this.result = result;
+    this.reconcileCars();
+  }
+
+  public setSelectedEdge(edgeId: string | null): void {
+    this.selectedEdgeId = edgeId;
+  }
+
+  public setPaused(paused: boolean): void {
+    this.isPaused = paused;
+  }
+
+  public stepFrame(dt = 0.08): void {
+    this.advanceParticles(dt);
+    this.draw();
+  }
+
+  public launchRebelCar(edgeIds: string[], label: string): void {
+    this.rebelCar = {
+      edgeIds,
+      edgeIndex: 0,
+      t: 0,
+      active: true,
+      label,
+    };
+  }
+
+  public clearRebelCar(): void {
+    this.rebelCar = null;
+  }
+
+  public destroy(): void {
+    if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    this.observer?.disconnect();
+    this.resizeObserver?.disconnect();
+  }
+
+  private resize(): void {
+    const rect = this.canvas.parentElement?.getBoundingClientRect();
+    const w = Math.max(280, Math.floor(rect?.width ?? 640));
+    const h = this.options.height ?? 340;
+    this.width = w;
+    this.height = h;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.floor(w * this.dpr);
+    this.canvas.height = Math.floor(h * this.dpr);
+    this.canvas.style.width = `${w}px`;
+    this.canvas.style.height = `${h}px`;
+  }
+
+  private nodePos(node: RoadNode): Point {
+    const padX = this.options.compact ? 48 : 66;
+    const padY = this.options.compact ? 42 : 48;
+    return {
+      x: padX + node.x * (this.width - padX * 2),
+      y: padY + node.y * (this.height - padY * 2),
+    };
+  }
+
+  private edgeGeometry(edge: RoadEdge): { p0: Point; pc: Point; p1: Point } {
+    const n0 = this.network.nodes.find((n) => n.id === edge.from)!;
+    const n1 = this.network.nodes.find((n) => n.id === edge.to)!;
+    const p0 = this.nodePos(n0);
+    const p1 = this.nodePos(n1);
+    const mx = (p0.x + p1.x) * 0.5;
+    const my = (p0.y + p1.y) * 0.5;
+    const dx = p1.x - p0.x;
+    const dy = p1.y - p0.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const curvePx = (edge.curve ?? 0) * Math.min(this.width, this.height);
+    const pc = { x: mx + nx * curvePx, y: my + ny * curvePx };
+    return { p0, pc, p1 };
+  }
+
+  private pointOnEdge(edge: RoadEdge, t: number): { x: number; y: number; angle: number } {
+    const { p0, pc, p1 } = this.edgeGeometry(edge);
+    const u = 1 - t;
+    const x = u * u * p0.x + 2 * u * t * pc.x + t * t * p1.x;
+    const y = u * u * p0.y + 2 * u * t * pc.y + t * t * p1.y;
+    const tx = 2 * u * (pc.x - p0.x) + 2 * t * (p1.x - pc.x);
+    const ty = 2 * u * (pc.y - p0.y) + 2 * t * (p1.y - pc.y);
+    return { x, y, angle: Math.atan2(ty, tx) };
+  }
+
+  private targetCarCount(): number {
+    const base = this.options.compact ? 26 : 42;
+    const scaled = Math.round(base * Math.min(1.5, Math.max(0.45, this.network.totalCars / 4000)));
+    return scaled;
+  }
+
+  private seedCars(): void {
+    this.cars = [];
+    this.reconcileCars();
+  }
+
+  private reconcileCars(): void {
+    if (!this.result.connected || this.result.pathFlows.length === 0) {
+      this.cars = [];
+      return;
+    }
+    const activePaths = this.result.pathFlows.filter((pf) => pf.flow > 1);
+    if (activePaths.length === 0) {
+      this.cars = [];
+      return;
+    }
+
+    const totalCount = this.targetCarCount();
+    const totalFlow = activePaths.reduce((s, p) => s + p.flow, 0);
+
+    const desired = new Map<string, number>();
+    let assigned = 0;
+    activePaths.forEach((pf, idx) => {
+      const share =
+        idx === activePaths.length - 1
+          ? Math.max(0, totalCount - assigned)
+          : Math.round((pf.flow / totalFlow) * totalCount);
+      desired.set(pf.path.id, share);
+      assigned += share;
+    });
+
+    const kept: CarParticle[] = [];
+    const counts = new Map<string, number>();
+    for (const car of this.cars) {
+      const target = desired.get(car.pathId) ?? 0;
+      const cur = counts.get(car.pathId) ?? 0;
+      if (cur < target) {
+        kept.push(car);
+        counts.set(car.pathId, cur + 1);
+      }
+    }
+
+    for (const pf of activePaths) {
+      const target = desired.get(pf.path.id) ?? 0;
+      let cur = counts.get(pf.path.id) ?? 0;
+      while (cur < target) {
+        const edgeCount = pf.path.edgeIds.length;
+        const pos = ((cur + 0.35) / Math.max(1, target)) * edgeCount;
+        const edgeIndex = Math.min(edgeCount - 1, Math.floor(pos));
+        kept.push({
+          pathId: pf.path.id,
+          edgeIndex,
+          t: pos - edgeIndex,
+          laneOffset: ((cur % 3) - 1) * 3.1,
+          phase: Math.random() * Math.PI * 2,
+        });
+        cur++;
+      }
+    }
+
+    this.cars = kept;
+  }
+
+  private bindEvents(): void {
+    this.resizeObserver = new ResizeObserver(() => {
+      this.resize();
+      this.draw();
+    });
+    if (this.canvas.parentElement) {
+      this.resizeObserver.observe(this.canvas.parentElement);
+    }
+
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        this.isVisible = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.02 }
+    );
+    this.observer.observe(this.canvas);
+
+    if (this.options.interactive !== false) {
+      this.canvas.addEventListener('pointermove', (ev) => {
+        const edge = this.hitTestEdge(ev);
+        const nextId = edge?.id ?? null;
+        if (nextId !== this.hoveredEdgeId) {
+          this.hoveredEdgeId = nextId;
+          this.canvas.style.cursor = edge ? 'pointer' : 'default';
+          this.options.onEdgeHover?.(edge);
+        }
+      });
+
+      this.canvas.addEventListener('pointerleave', () => {
+        if (this.hoveredEdgeId !== null) {
+          this.hoveredEdgeId = null;
+          this.options.onEdgeHover?.(null);
+        }
+      });
+
+      this.canvas.addEventListener('click', (ev) => {
+        const edge = this.hitTestEdge(ev);
+        if (edge) {
+          this.options.onEdgeClick?.(edge);
+        }
+      });
+    }
+  }
+
+  private hitTestEdge(ev: MouseEvent): RoadEdge | null {
+    const rect = this.canvas.getBoundingClientRect();
+    const mx = ev.clientX - rect.left;
+    const my = ev.clientY - rect.top;
+
+    let best: RoadEdge | null = null;
+    let bestDist = 24;
+
+    for (const edge of this.network.edges) {
+      for (let i = 1; i <= 11; i++) {
+        const pt = this.pointOnEdge(edge, i / 12);
+        const d = Math.hypot(pt.x - mx, pt.y - my);
+        if (d < bestDist) {
+          bestDist = d;
+          best = edge;
+        }
+      }
+    }
+    return best;
+  }
+
+  private startLoop(): void {
+    const tick = (now: number) => {
+      if (!this.lastTime) this.lastTime = now;
+      const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+      this.lastTime = now;
+
+      if (this.isVisible) {
+        if (!this.isPaused) {
+          this.onTickCallback?.(dt);
+          if (!this.prefersReducedMotion) {
+            this.advanceParticles(dt);
+          }
+        }
+        this.draw();
+      }
+      this.rafId = requestAnimationFrame(tick);
+    };
+    this.rafId = requestAnimationFrame(tick);
+  }
+
+  private advanceParticles(dt: number): void {
+    const pathMap = new Map<string, RoutePath>();
+    for (const pf of this.result.pathFlows) pathMap.set(pf.path.id, pf.path);
+
+    for (const car of this.cars) {
+      const path = pathMap.get(car.pathId);
+      if (!path || path.edgeIds.length === 0) continue;
+      if (car.edgeIndex >= path.edgeIds.length) car.edgeIndex = 0;
+
+      const edgeId = path.edgeIds[car.edgeIndex];
+      const state = this.result.edgeStates[edgeId];
+
+      const tt = Math.max(4, state?.travelTime ?? 20);
+      const speed = Math.min(1.65, Math.max(0.16, 13.5 / tt));
+
+      car.t += speed * dt;
+      if (car.t >= 1) {
+        car.t -= 1;
+        car.edgeIndex = (car.edgeIndex + 1) % path.edgeIds.length;
+      }
+    }
+
+    if (this.rebelCar && this.rebelCar.active) {
+      const eid = this.rebelCar.edgeIds[this.rebelCar.edgeIndex];
+      const state = this.result.edgeStates[eid];
+      const tt = Math.max(8, state?.travelTime ?? 25);
+      const speed = Math.min(1.1, Math.max(0.18, 12 / tt));
+      this.rebelCar.t += speed * dt;
+      if (this.rebelCar.t >= 1) {
+        this.rebelCar.t -= 1;
+        this.rebelCar.edgeIndex++;
+        if (this.rebelCar.edgeIndex >= this.rebelCar.edgeIds.length) {
+          this.rebelCar.edgeIndex = 0;
+        }
+      }
+    }
+  }
+
+  public draw(): void {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.scale(this.dpr, this.dpr);
+    ctx.clearRect(0, 0, this.width, this.height);
+
+    this.drawCoordinateFrame(ctx);
+
+    const ordered = [...this.network.edges].sort((a, b) => {
+      if (a.open !== b.open) return a.open ? 1 : -1;
+      if (a.kind === 'shortcut' && b.kind !== 'shortcut') return 1;
+      if (b.kind === 'shortcut' && a.kind !== 'shortcut') return -1;
+      return 0;
+    });
+
+    for (const edge of ordered) {
+      this.drawEdge(ctx, edge);
+    }
+
+    this.drawCars(ctx);
+
+    if (this.rebelCar && this.rebelCar.active) {
+      this.drawRebelCar(ctx, this.rebelCar);
+    }
+
+    for (const edge of ordered) {
+      this.drawEdgeBadge(ctx, edge);
+    }
+
+    for (const node of this.network.nodes) {
+      this.drawNode(ctx, node);
+    }
+
+    ctx.restore();
+  }
+
+  private drawCoordinateFrame(ctx: CanvasRenderingContext2D): void {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(29, 35, 39, 0.14)';
+    ctx.lineWidth = 1;
+    const tick = 6;
+    const step = 64;
+    for (let x = step; x < this.width - 20; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, tick);
+      ctx.moveTo(x, this.height);
+      ctx.lineTo(x, this.height - tick);
+      ctx.stroke();
+    }
+    for (let y = step; y < this.height - 20; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(tick, y);
+      ctx.moveTo(this.width, y);
+      ctx.lineTo(this.width - tick, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  private drawEdge(ctx: CanvasRenderingContext2D, edge: RoadEdge): void {
+    const { p0, pc, p1 } = this.edgeGeometry(edge);
+    const state = this.result.edgeStates[edge.id];
+    const isHovered = this.hoveredEdgeId === edge.id;
+    const isSelected = this.selectedEdgeId === edge.id;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const trace = () => {
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.quadraticCurveTo(pc.x, pc.y, p1.x, p1.y);
+    };
+
+    if (!edge.open) {
+      trace();
+      ctx.strokeStyle = isHovered ? COLORS.inkMuted : COLORS.closed;
+      ctx.lineWidth = isHovered ? 4 : 3;
+      ctx.setLineDash([7, 7]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+      return;
+    }
+
+    const color = congestionColor(state?.congestion ?? 0, edge.kind);
+    const flowRatio = Math.min(1, (state?.flow ?? 0) / Math.max(1000, this.network.totalCars));
+    const coreWidth =
+      edge.kind === 'shortcut'
+        ? 9 + flowRatio * 5
+        : edge.kind === 'bridge'
+        ? 8 + flowRatio * 6
+        : 10 + flowRatio * 3;
+
+    if (isHovered || isSelected) {
+      trace();
+      ctx.strokeStyle = 'rgba(44, 82, 112, 0.24)';
+      ctx.lineWidth = coreWidth + 14;
+      ctx.stroke();
+    }
+
+    trace();
+    ctx.strokeStyle = COLORS.ink;
+    ctx.lineWidth = coreWidth + 4;
+    ctx.stroke();
+
+    trace();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = coreWidth;
+    ctx.stroke();
+
+    if (edge.kind === 'highway' || edge.kind === 'shortcut') {
+      trace();
+      ctx.strokeStyle = 'rgba(250, 247, 240, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 8]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    const arrows = edge.kind === 'shortcut' ? [0.28, 0.72] : [0.74];
+    for (const at of arrows) {
+      const pt = this.pointOnEdge(edge, at);
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.angle);
+      ctx.fillStyle = COLORS.paper;
+      ctx.beginPath();
+      ctx.moveTo(5, 0);
+      ctx.lineTo(-4, -4.5);
+      ctx.lineTo(-2, 0);
+      ctx.lineTo(-4, 4.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  private drawCars(ctx: CanvasRenderingContext2D): void {
+    const pathMap = new Map<string, RoutePath>();
+    for (const pf of this.result.pathFlows) pathMap.set(pf.path.id, pf.path);
+
+    const edgeById = new Map(this.network.edges.map((e) => [e.id, e]));
+
+    ctx.save();
+    for (const car of this.cars) {
+      const path = pathMap.get(car.pathId);
+      if (!path) continue;
+      const eid = path.edgeIds[car.edgeIndex];
+      const edge = edgeById.get(eid);
+      if (!edge || !edge.open) continue;
+
+      const pt = this.pointOnEdge(edge, car.t);
+      const nx = -Math.sin(pt.angle);
+      const ny = Math.cos(pt.angle);
+
+      ctx.save();
+      ctx.translate(pt.x + nx * car.laneOffset, pt.y + ny * car.laneOffset);
+      ctx.rotate(pt.angle);
+
+      ctx.fillStyle = COLORS.ink;
+      ctx.beginPath();
+      ctx.roundRect(-5.5, -3.2, 11, 6.4, 2.6);
+      ctx.fill();
+
+      ctx.fillStyle = COLORS.paper;
+      ctx.beginPath();
+      ctx.roundRect(-4.2, -2.1, 8.4, 4.2, 1.8);
+      ctx.fill();
+
+      ctx.fillStyle = COLORS.slateBlue;
+      ctx.fillRect(1.2, -1.6, 2.0, 3.2);
+
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  private drawRebelCar(ctx: CanvasRenderingContext2D, rebel: RebelCar): void {
+    const eid = rebel.edgeIds[rebel.edgeIndex];
+    const edge = this.network.edges.find((e) => e.id === eid);
+    if (!edge || !edge.open) return;
+
+    const pt = this.pointOnEdge(edge, rebel.t);
+    ctx.save();
+    ctx.translate(pt.x, pt.y);
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(44, 82, 112, 0.22)';
+    ctx.fill();
+
+    ctx.save();
+    ctx.rotate(pt.angle);
+    ctx.fillStyle = COLORS.slateBlue;
+    ctx.strokeStyle = COLORS.paper;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-8, -5, 16, 10, 3.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.font = '700 10.5px "JetBrains Mono", monospace';
+    const textW = ctx.measureText(rebel.label).width;
+    const bx = -textW / 2 - 6;
+    const by = -28;
+    ctx.fillStyle = COLORS.slateBlue;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, textW + 12, 18, 4);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(rebel.label, 0, by + 9.5);
+
+    ctx.restore();
+  }
+
+  private drawEdgeBadge(ctx: CanvasRenderingContext2D, edge: RoadEdge): void {
+    const state = this.result.edgeStates[edge.id];
+    const mid = this.pointOnEdge(edge, 0.5);
+    const { p0, p1 } = this.edgeGeometry(edge);
+    const dx = p1.x - p0.x;
+    const dy = p1.y - p0.y;
+    const len = Math.hypot(dx, dy) || 1;
+    let nx = -dy / len;
+    let ny = dx / len;
+
+    const offset = edge.labelOffset ?? 0;
+    let bx = mid.x + nx * offset;
+    let by = mid.y + ny * offset;
+
+    if (edge.kind === 'shortcut' && Math.abs(dx) < 12) {
+      bx = mid.x;
+      by = mid.y;
+    }
+
+    ctx.save();
+
+    if (!edge.open) {
+      if (edge.kind === 'shortcut' || this.hoveredEdgeId === edge.id) {
+        const tag = edge.kind === 'shortcut' ? 'CLOSED · 0m' : 'CLOSED';
+        ctx.font = '600 10.5px "JetBrains Mono", monospace';
+        const w = ctx.measureText(tag).width + 14;
+        ctx.fillStyle = 'rgba(237, 230, 214, 0.94)';
+        ctx.strokeStyle = COLORS.closed;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(bx - w / 2, by - 11, w, 22, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = COLORS.inkMuted;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tag, bx, by + 0.5);
+      }
+      ctx.restore();
+      return;
+    }
+
+    const tt = Math.round((state?.travelTime ?? edge.b) * 10) / 10;
+    const ttText = Number.isInteger(tt) ? `${tt} min` : `${tt.toFixed(1)} min`;
+    const tollSuffix = edge.toll && edge.toll > 0 ? ` +${edge.toll}t` : '';
+    const line1 = `${ttText}${tollSuffix}`;
+
+    const showSub = this.options.showFormulas || this.options.showFlowCounts;
+    let line2 = '';
+    if (this.options.showFlowCounts && this.options.showFormulas) {
+      const carsText = Math.round(state?.flow ?? 0).toLocaleString();
+      line2 = `${edge.formulaLabel} · ${carsText}`;
+    } else if (this.options.showFlowCounts) {
+      line2 = `${Math.round(state?.flow ?? 0).toLocaleString()} cars`;
+    } else if (this.options.showFormulas) {
+      line2 = edge.formulaLabel;
+    }
+
+    ctx.font = '700 11.5px "JetBrains Mono", monospace';
+    const w1 = ctx.measureText(line1).width;
+    ctx.font = '500 10px "JetBrains Mono", monospace';
+    const w2 = showSub ? ctx.measureText(line2).width : 0;
+
+    const padX = 8;
+    const boxW = Math.max(w1, w2) + padX * 2;
+    const boxH = showSub ? 34 : 22;
+
+    bx = Math.max(boxW / 2 + 6, Math.min(this.width - boxW / 2 - 6, bx));
+    by = Math.max(boxH / 2 + 6, Math.min(this.height - boxH / 2 - 6, by));
+
+    const isHighlighted = this.hoveredEdgeId === edge.id || this.selectedEdgeId === edge.id;
+    const isHot = (state?.congestion ?? 0) > 0.72 || (edge.kind === 'shortcut' && (state?.flow ?? 0) > 10);
+
+    ctx.fillStyle = COLORS.paper;
+    ctx.strokeStyle = isHighlighted
+      ? COLORS.slateBlue
+      : isHot
+      ? COLORS.terracotta
+      : COLORS.border;
+    ctx.lineWidth = isHighlighted ? 2 : 1.25;
+    ctx.shadowColor = 'rgba(29, 35, 39, 0.1)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+
+    ctx.beginPath();
+    ctx.roundRect(bx - boxW / 2, by - boxH / 2, boxW, boxH, 5);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 11.5px "JetBrains Mono", monospace';
+    ctx.fillStyle = isHot ? COLORS.terracotta : COLORS.ink;
+    ctx.fillText(line1, bx, showSub ? by - 6.5 : by + 0.5);
+
+    if (showSub) {
+      ctx.font = '500 10px "JetBrains Mono", monospace';
+      ctx.fillStyle = COLORS.inkMuted;
+      ctx.fillText(line2, bx, by + 7.5);
+    }
+
+    ctx.restore();
+  }
+
+  private drawNode(ctx: CanvasRenderingContext2D, node: RoadNode): void {
+    const pos = this.nodePos(node);
+    const isTerminal = node.role === 'origin' || node.role === 'destination';
+    const r = isTerminal ? (this.options.compact ? 22 : 26) : this.options.compact ? 15 : 17;
+
+    ctx.save();
+
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, r + 3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(245, 240, 230, 0.92)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+    ctx.fillStyle =
+      node.role === 'origin'
+        ? COLORS.ink
+        : node.role === 'destination'
+        ? COLORS.slateBlue
+        : COLORS.paper;
+    ctx.fill();
+
+    ctx.lineWidth = isTerminal ? 2.5 : 3;
+    ctx.strokeStyle = COLORS.ink;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = isTerminal ? COLORS.paper : COLORS.ink;
+    ctx.font = isTerminal
+      ? `700 ${this.options.compact ? 10 : 11}px "JetBrains Mono", monospace`
+      : '700 13px "JetBrains Mono", monospace';
+    ctx.fillText(node.label, pos.x, pos.y + 0.5);
+
+    if (node.sublabel && !this.options.compact) {
+      ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
+      ctx.fillStyle = COLORS.inkMuted;
+      const offsetY =
+        node.y < 0.35 ? -r - 12 : node.y > 0.65 ? r + 13 : r + 14;
+      ctx.fillText(node.sublabel, pos.x, pos.y + offsetY);
+    }
+
+    ctx.restore();
+  }
+}
