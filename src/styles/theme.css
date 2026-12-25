@@ -1,0 +1,126 @@
+:root {
+  --paper: #F5F0E6;
+  --paper-elevated: #FAF7F0;
+  --blueprint: #EDE6D6;
+  --blueprint-deep: #E4DAC6;
+  --ink: #1D2327;
+  --ink-muted: #525C65;
+  --ink-faint: #7E878E;
+  --border: #D4CBB8;
+  --border-strong: #B8AD98;
+
+  --sage: #2E7D62;
+  --sage-soft: #E1EFE9;
+  --sage-border: #9CC8B7;
+  --amber: #D48C1C;
+  --amber-soft: #FBF1DF;
+  --amber-border: #E5C283;
+  --terracotta: #D94E34;
+  --terracotta-soft: #FBE6E1;
+  --terracotta-border: #E8A598;
+  --slate-blue: #2C5270;
+  --slate-blue-soft: #E3ECF2;
+
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --prose-width: 680px;
+  --plate-width: 980px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --shadow-plate: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 8px 24px -16px rgba(29, 35, 39, 0.16);
+  --shadow-switch: 0 2px 0 rgba(29, 35, 39, 0.18), 0 4px 10px -4px rgba(29, 35, 39, 0.22);
+  --shadow-switch-active: 0 1px 0 rgba(29, 35, 39, 0.22) inset;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.68;
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  color: var(--ink);
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+p {
+  margin: 0 0 1.25em;
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+em {
+  font-style: italic;
+}
+
+code, .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  color: var(--slate-blue);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--terracotta);
+}
+
+button, input {
+  font-family: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2.5px solid var(--slate-blue);
+  outline-offset: 2px;
+}
