@@ -91,19 +91,6 @@ function createSeoulNetwork(): TransitNetwork {
         open: true,
         labelOffset: 0,
       },
-      {
-        id: 'WE',
-        from: 'W',
-        to: 'E',
-        label: 'Side Streets',
-        a: 0,
-        b: 90,
-        formulaLabel: '90m local',
-        kind: 'local',
-        open: true,
-        curve: -0.01,
-        labelOffset: 22,
-      },
     ],
   };
 }
@@ -423,8 +410,8 @@ export function renderChapter4(): string {
                 </p>
                 <div class="prose-note" style="margin: 0; font-size: 13px; padding: 10px 12px;">
                   <strong>Why it's Braess's Paradox:</strong> Tension flows like traffic! Removing
-                  the shortcut string forces force to split <strong>in parallel</strong>—5 kg per
-                  spring—so each spring shrinks by half and lifts the weight <strong>+40 cm higher</strong>!
+                  the center string splits the load <strong>in parallel</strong>—5 kg per
+                  spring—so each spring shortens by half and lifts the weight <strong>+40 cm higher</strong>!
                 </div>
               </div>
 

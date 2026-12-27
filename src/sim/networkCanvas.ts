@@ -82,8 +82,8 @@ export class TransitNetworkCanvas {
   private result: EquilibriumResult;
   private options: CanvasOptions;
 
-  private width = 640;
-  private height = 340;
+  private width = 0;
+  private height = 0;
   private dpr = 1;
   private cars: CarParticle[] = [];
   private rebelCar: RebelCar | null = null;
@@ -166,20 +166,26 @@ export class TransitNetworkCanvas {
 
   private resize(): void {
     const rect = this.canvas.parentElement?.getBoundingClientRect();
-    const w = Math.max(280, Math.floor(rect?.width ?? 640));
-    const h = this.options.height ?? 340;
+    const w = Math.max(260, Math.floor(rect?.width ?? 640));
+    const measuredH = rect?.height ? Math.floor(rect.height) : 0;
+    const h = Math.max(this.options.height ?? 340, measuredH);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (w === this.width && h === this.height && dpr === this.dpr) return;
     this.width = w;
     this.height = h;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = dpr;
     this.canvas.width = Math.floor(w * this.dpr);
     this.canvas.height = Math.floor(h * this.dpr);
-    this.canvas.style.width = `${w}px`;
-    this.canvas.style.height = `${h}px`;
+  }
+
+  private isNarrow(): boolean {
+    return this.width < 480;
   }
 
   private nodePos(node: RoadNode): Point {
-    const padX = this.options.compact ? 48 : 66;
-    const padY = this.options.compact ? 42 : 48;
+    const narrow = this.isNarrow();
+    const padX = narrow ? 36 : this.options.compact ? 48 : 66;
+    const padY = narrow ? 34 : this.options.compact ? 42 : 48;
     return {
       x: padX + node.x * (this.width - padX * 2),
       y: padY + node.y * (this.height - padY * 2),
@@ -651,7 +657,7 @@ export class TransitNetworkCanvas {
 
     if (!edge.open) {
       if (edge.kind === 'shortcut' || this.hoveredEdgeId === edge.id) {
-        const tag = edge.kind === 'shortcut' ? 'CLOSED · 0m' : 'CLOSED';
+        const tag = edge.kind === 'shortcut' ? `CLOSED · ${edge.b}m` : 'CLOSED';
         ctx.font = '600 10.5px "JetBrains Mono", monospace';
         const w = ctx.measureText(tag).width + 14;
         ctx.fillStyle = 'rgba(237, 230, 214, 0.94)';
@@ -676,6 +682,15 @@ export class TransitNetworkCanvas {
     const line1 = `${ttText}${tollSuffix}`;
 
     const showSub = this.options.showFormulas || this.options.showFlowCounts;
+    const cleanFormula =
+      !this.options.showFlowCounts && edge.formulaLabel === line1
+        ? edge.kind === 'highway'
+          ? 'Fixed Highway'
+          : edge.kind === 'shortcut'
+          ? 'Express Link'
+          : edge.formulaLabel
+        : edge.formulaLabel;
+
     let line2 = '';
     if (this.options.showFlowCounts && this.options.showFormulas) {
       const carsText = Math.round(state?.flow ?? 0).toLocaleString();
@@ -683,17 +698,20 @@ export class TransitNetworkCanvas {
     } else if (this.options.showFlowCounts) {
       line2 = `${Math.round(state?.flow ?? 0).toLocaleString()} cars`;
     } else if (this.options.showFormulas) {
-      line2 = edge.formulaLabel;
+      line2 = cleanFormula;
     }
 
-    ctx.font = '700 11.5px "JetBrains Mono", monospace';
+    const narrow = this.isNarrow();
+    const f1 = narrow ? '700 10px "JetBrains Mono", monospace' : '700 11.5px "JetBrains Mono", monospace';
+    const f2 = narrow ? '500 9px "JetBrains Mono", monospace' : '500 10px "JetBrains Mono", monospace';
+    ctx.font = f1;
     const w1 = ctx.measureText(line1).width;
-    ctx.font = '500 10px "JetBrains Mono", monospace';
+    ctx.font = f2;
     const w2 = showSub ? ctx.measureText(line2).width : 0;
 
-    const padX = 8;
+    const padX = narrow ? 6 : 8;
     const boxW = Math.max(w1, w2) + padX * 2;
-    const boxH = showSub ? 34 : 22;
+    const boxH = showSub ? (narrow ? 30 : 34) : 22;
 
     bx = Math.max(boxW / 2 + 6, Math.min(this.width - boxW / 2 - 6, bx));
     by = Math.max(boxH / 2 + 6, Math.min(this.height - boxH / 2 - 6, by));
@@ -720,14 +738,14 @@ export class TransitNetworkCanvas {
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '700 11.5px "JetBrains Mono", monospace';
+    ctx.font = f1;
     ctx.fillStyle = isHot ? COLORS.terracotta : COLORS.ink;
-    ctx.fillText(line1, bx, showSub ? by - 6.5 : by + 0.5);
+    ctx.fillText(line1, bx, showSub ? by - (narrow ? 5.5 : 6.5) : by + 0.5);
 
     if (showSub) {
-      ctx.font = '500 10px "JetBrains Mono", monospace';
+      ctx.font = f2;
       ctx.fillStyle = COLORS.inkMuted;
-      ctx.fillText(line2, bx, by + 7.5);
+      ctx.fillText(line2, bx, by + (narrow ? 6.5 : 7.5));
     }
 
     ctx.restore();
@@ -735,8 +753,19 @@ export class TransitNetworkCanvas {
 
   private drawNode(ctx: CanvasRenderingContext2D, node: RoadNode): void {
     const pos = this.nodePos(node);
+    const narrow = this.isNarrow();
     const isTerminal = node.role === 'origin' || node.role === 'destination';
-    const r = isTerminal ? (this.options.compact ? 22 : 26) : this.options.compact ? 15 : 17;
+    const r = isTerminal
+      ? narrow
+        ? 19
+        : this.options.compact
+        ? 22
+        : 26
+      : narrow
+      ? 13
+      : this.options.compact
+      ? 15
+      : 17;
 
     ctx.save();
 
@@ -763,11 +792,11 @@ export class TransitNetworkCanvas {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = isTerminal ? COLORS.paper : COLORS.ink;
     ctx.font = isTerminal
-      ? `700 ${this.options.compact ? 10 : 11}px "JetBrains Mono", monospace`
-      : '700 13px "JetBrains Mono", monospace';
+      ? `700 ${narrow ? 9 : this.options.compact ? 10 : 11}px "JetBrains Mono", monospace`
+      : `700 ${narrow ? 11 : 13}px "JetBrains Mono", monospace`;
     ctx.fillText(node.label, pos.x, pos.y + 0.5);
 
-    if (node.sublabel && !this.options.compact) {
+    if (node.sublabel && !this.options.compact && !narrow) {
       ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
       ctx.fillStyle = COLORS.inkMuted;
       const offsetY =

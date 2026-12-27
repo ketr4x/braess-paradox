@@ -54,7 +54,7 @@ export function renderChapter2(): string {
           </div>
 
           <div class="ch2-layout">
-            <div class="plate-canvas-stage" style="height: 350px; border-bottom: none;">
+            <div class="plate-canvas-stage" style="min-height: 360px; height: 100%; border-bottom: none;">
               <canvas id="ch2-canvas" aria-label="Chapter 2 Braess paradox shortcut migration diagram"></canvas>
             </div>
 
@@ -411,7 +411,7 @@ export function initChapter2(): void {
   });
 
   view.setOnTick((dt) => {
-    pathFlows = stepSelfishDynamics(network, pathFlows, dt, 0.62);
+    pathFlows = stepSelfishDynamics(network, pathFlows, dt, 0.92);
     const res = evalCurrent();
     view.setState(network, res);
 

@@ -334,9 +334,10 @@ export function stepSelfishDynamics(
   for (const pf of evaluated.pathFlows) {
     if (pf.path.id === fastestId) continue;
     const gap = pf.perceivedCost - minCost;
-    if (gap > 0.02 && pf.flow > 0.1) {
-      const frac = Math.min(0.42, (gap / 18) * maxStep);
-      const shift = Math.min(pf.flow, Math.max(pf.flow * frac, Math.min(pf.flow, N * 0.008 * gap * dtSeconds)));
+    if (gap > 0.02 && pf.flow > 0.05) {
+      const frac = Math.min(0.48, (gap / 14) * maxStep);
+      const minAbsShift = gap > 0.4 ? N * 0.045 * rate * dtSeconds : N * 0.008 * gap * dtSeconds;
+      const shift = Math.min(pf.flow, Math.max(pf.flow * frac, minAbsShift));
       next[pf.path.id] -= shift;
       incomingToFastest += shift;
     }

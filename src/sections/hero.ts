@@ -193,7 +193,7 @@ export function initHero(): void {
   toggleBtn.addEventListener('click', toggleShortcut);
 
   view.setOnTick((dt) => {
-    pathFlows = stepSelfishDynamics(network, pathFlows, dt, 1.45);
+    pathFlows = stepSelfishDynamics(network, pathFlows, dt, 1.95);
     view.setState(network, evalCurrent());
     updateReadouts(false);
   });
