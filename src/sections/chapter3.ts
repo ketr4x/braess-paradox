@@ -1,0 +1,469 @@
+import { evaluateClassicPhase } from '../sim/networkSolver';
+
+export function renderChapter3(): string {
+  return `
+    <section class="chapter-section" id="ch3">
+      <div class="chapter-divider">
+        <span class="chapter-tag">
+          <span class="transit-bullet is-amber">3</span>
+          Chapter Three · The Phase Diagram
+        </span>
+      </div>
+
+      <div class="prose-col">
+        <h2 class="chapter-title">The Goldilocks Zone of Traffic</h2>
+        <p class="chapter-lead">
+          Wait—does building a shortcut <em>always</em> make traffic worse? Thankfully, no!
+          Braess's Paradox only strikes when traffic sits in a sneaky middle band—not too empty,
+          not too packed.
+        </p>
+        <p>
+          Slide the <strong>Total Commuters (N)</strong> dial below (or drag directly across the
+          chart) from a sleepy Sunday morning (<span class="mono">500</span> cars) to mega-city
+          rush hour (<span class="mono">10,000</span> cars). Watch the city pass through three
+          completely different regimes—and toggle <strong>Coordinated Drivers (Social Optimum)</strong>
+          to reveal the hidden tax of selfishness, known in computer science as the
+          <strong>Price of Anarchy</strong>.
+        </p>
+      </div>
+
+      <div class="plate-col">
+        <div class="transit-plate">
+          <div class="plate-header">
+            <span class="plate-code">
+              <span class="plate-code-dot is-alert" id="ch3-dot"></span>
+              PLATE 03 · TRAFFIC PHASE DIAGRAM · PRICE OF ANARCHY
+            </span>
+            <div class="plate-metrics">
+              <span class="metric-pill" id="ch3-no-pill">
+                No Shortcut: <strong>65.0 min</strong>
+              </span>
+              <span class="metric-pill is-terracotta" id="ch3-yes-pill">
+                With Shortcut: <strong>80.0 min</strong>
+              </span>
+              <span class="metric-pill is-amber" id="ch3-poa-pill">
+                Price of Anarchy: <strong>1.24×</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="phase-chart-wrap">
+            <canvas id="ch3-chart" aria-label="Phase diagram comparing commute time with and without the shortcut across commuter counts"></canvas>
+          </div>
+
+          <div class="regime-cards">
+            <div class="regime-card" id="ch3-card-helps">
+              <strong>I · Light Traffic (N &lt; 3,000)</strong>
+              Both bridges stay breezy, so the shortcut genuinely saves everyone time.
+            </div>
+            <div class="regime-card is-current-terracotta" id="ch3-card-paradox">
+              <strong>II · Paradox Zone (3,000–9,000)</strong>
+              The shortcut jams both narrow bridges. Worst penalty hits at N = 4,500 (+22.5 min!).
+            </div>
+            <div class="regime-card" id="ch3-card-unused">
+              <strong>III · Heavy Gridlock (N ≥ 9,000)</strong>
+              Bridges exceed 45 min on their own, so nobody touches the shortcut. Both ties match.
+            </div>
+          </div>
+
+          <div class="plate-controls">
+            <div class="slider-group">
+              <div class="slider-label-row">
+                <label for="ch3-n-slider">Total Commuters (N)</label>
+                <span class="slider-value" id="ch3-n-value">4,000 cars</span>
+              </div>
+              <input
+                type="range"
+                id="ch3-n-slider"
+                class="transit-slider"
+                min="500"
+                max="10000"
+                step="100"
+                value="4000"
+              />
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+              <div class="seg-control" role="group" aria-label="Driver coordination comparison">
+                <button type="button" class="seg-btn is-active" id="ch3-mode-nash">
+                  Selfish (Nash)
+                </button>
+                <button type="button" class="seg-btn" id="ch3-mode-opt">
+                  + Social Optimum
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="plate-footer-bar">
+            <span id="ch3-summary">
+              At <strong>N = 4,000</strong>: opening the shortcut adds <strong>+15.0 min</strong> (65.0 → 80.0 min).
+            </span>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+              <button type="button" class="mech-btn is-subtle" style="min-height: 32px; padding: 4px 10px; font-size: 12px;" data-ch3-jump="1500">1,500</button>
+              <button type="button" class="mech-btn is-subtle" style="min-height: 32px; padding: 4px 10px; font-size: 12px;" data-ch3-jump="4000">4,000</button>
+              <button type="button" class="mech-btn is-subtle" style="min-height: 32px; padding: 4px 10px; font-size: 12px;" data-ch3-jump="4500">Peak (4,500)</button>
+              <button type="button" class="mech-btn is-subtle" style="min-height: 32px; padding: 4px 10px; font-size: 12px;" data-ch3-jump="9500">9,500</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prose-col">
+        <div class="prose-note">
+          <strong>The 4/3 Speed Limit of Selfishness:</strong> At <span class="mono">N = 4,500</span>,
+          a benevolent dispatcher could route everyone in <strong>67.5 min</strong> (by simply keeping
+          the shortcut closed), while selfish drivers trap themselves at <strong>90.0 min</strong>.
+          That ratio—<span class="mono">90 / 67.5 = 4/3 ≈ 1.333×</span>—isn't an accident. In 2002,
+          Tim Roughgarden and Éva Tardos proved that in <em>any</em> road network with linear
+          congestion, selfish routing is at worst <strong>33% slower</strong> than a god-like
+          central planner.
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+export function initChapter3(): void {
+  const canvasEl = document.getElementById('ch3-chart') as HTMLCanvasElement | null;
+  const slider = document.getElementById('ch3-n-slider') as HTMLInputElement | null;
+  const nValEl = document.getElementById('ch3-n-value');
+  const noPill = document.getElementById('ch3-no-pill');
+  const yesPill = document.getElementById('ch3-yes-pill');
+  const poaPill = document.getElementById('ch3-poa-pill');
+  const summaryEl = document.getElementById('ch3-summary');
+  const dotEl = document.getElementById('ch3-dot');
+  const modeNashBtn = document.getElementById('ch3-mode-nash');
+  const modeOptBtn = document.getElementById('ch3-mode-opt');
+  const cardHelps = document.getElementById('ch3-card-helps');
+  const cardParadox = document.getElementById('ch3-card-paradox');
+  const cardUnused = document.getElementById('ch3-card-unused');
+
+  if (!canvasEl || !slider) return;
+
+  let currentN = 4000;
+  let showOptimum = false;
+
+  const drawChart = () => {
+    const ctx = canvasEl.getContext('2d');
+    if (!ctx) return;
+
+    const rect = canvasEl.getBoundingClientRect();
+    const w = Math.max(300, Math.floor(rect.width || 880));
+    const h = 310;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvasEl.width !== Math.floor(w * dpr) || canvasEl.height !== Math.floor(h * dpr)) {
+      canvasEl.width = Math.floor(w * dpr);
+      canvasEl.height = Math.floor(h * dpr);
+    }
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 54;
+    const padR = 22;
+    const padT = 34;
+    const padB = 42;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const maxN = 10000;
+    const maxY = 105;
+
+    const toX = (n: number) => padL + (n / maxN) * plotW;
+    const toY = (t: number) => padT + plotH * (1 - t / maxY);
+
+    ctx.fillStyle = 'rgba(46, 125, 98, 0.09)';
+    ctx.fillRect(toX(0), padT, toX(3000) - toX(0), plotH);
+
+    ctx.fillStyle = 'rgba(217, 78, 52, 0.09)';
+    ctx.fillRect(toX(3000), padT, toX(9000) - toX(3000), plotH);
+
+    ctx.fillStyle = 'rgba(44, 82, 112, 0.08)';
+    ctx.fillRect(toX(9000), padT, toX(10000) - toX(9000), plotH);
+
+    ctx.font = '700 10.5px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#2E7D62';
+    ctx.fillText('SHORTCUT HELPS', (toX(0) + toX(3000)) / 2, padT - 14);
+    ctx.fillStyle = '#D94E34';
+    ctx.fillText('BRAESS PARADOX ZONE', (toX(3000) + toX(9000)) / 2, padT - 14);
+    if (plotW > 420) {
+      ctx.fillStyle = '#2C5270';
+      ctx.fillText('TIE', (toX(9000) + toX(10000)) / 2, padT - 14);
+    }
+
+    ctx.strokeStyle = 'rgba(29, 35, 39, 0.1)';
+    ctx.lineWidth = 1;
+    ctx.font = '500 10.5px "JetBrains Mono", monospace';
+    for (let yv = 0; yv <= 100; yv += 20) {
+      const y = toY(yv);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(w - padR, y);
+      ctx.stroke();
+
+      ctx.fillStyle = '#525C65';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${yv}m`, padL - 8, y + 0.5);
+    }
+
+    const xTicks = [0, 2000, 3000, 4500, 6000, 9000, 10000];
+    for (const xv of xTicks) {
+      const x = toX(xv);
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT + plotH);
+      ctx.strokeStyle =
+        xv === 3000 || xv === 9000 ? 'rgba(29, 35, 39, 0.24)' : 'rgba(29, 35, 39, 0.08)';
+      if (xv === 3000 || xv === 9000) ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (w > 460 || xv === 0 || xv === 3000 || xv === 6000 || xv === 9000) {
+        ctx.fillStyle = '#525C65';
+        ctx.textAlign = 'center';
+        ctx.fillText(xv === 0 ? '0' : `${xv / 1000}k`, x, padT + plotH + 16);
+      }
+    }
+
+    ctx.fillStyle = '#7E878E';
+    ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Total Commuters (N)', padL + plotW / 2, h - 7);
+
+    if (showOptimum) {
+      ctx.beginPath();
+      for (let n = 0; n <= maxN; n += 100) {
+        const pt = evaluateClassicPhase(n);
+        const x = toX(n);
+        const y = toY(pt.nashWithShortcut);
+        if (n === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      for (let n = maxN; n >= 0; n -= 100) {
+        const pt = evaluateClassicPhase(n);
+        ctx.lineTo(toX(n), toY(pt.socialOptimum));
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(212, 140, 28, 0.22)';
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(45));
+    ctx.lineTo(toX(maxN), toY(45 + maxN / 200));
+    ctx.strokeStyle = '#2C5270';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([7, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (showOptimum) {
+      ctx.beginPath();
+      for (let n = 0; n <= maxN; n += 100) {
+        const pt = evaluateClassicPhase(n);
+        const x = toX(n);
+        const y = toY(pt.socialOptimum);
+        if (n === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#2E7D62';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    for (let n = 0; n <= maxN; n += 100) {
+      const pt = evaluateClassicPhase(n);
+      const x = toX(n);
+      const y = toY(pt.nashWithShortcut);
+      if (n === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = '#D94E34';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    const cur = evaluateClassicPhase(currentN);
+    const cx = toX(currentN);
+    ctx.beginPath();
+    ctx.moveTo(cx, padT);
+    ctx.lineTo(cx, padT + plotH);
+    ctx.strokeStyle = '#1D2327';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const yYes = toY(cur.nashWithShortcut);
+    const yRef = showOptimum ? toY(cur.socialOptimum) : toY(cur.nashNoShortcut);
+    ctx.beginPath();
+    ctx.moveTo(cx, yYes);
+    ctx.lineTo(cx, yRef);
+    ctx.strokeStyle =
+      cur.nashWithShortcut > cur.nashNoShortcut + 0.2
+        ? 'rgba(217, 78, 52, 0.7)'
+        : 'rgba(46, 125, 98, 0.7)';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    const drawDot = (y: number, fill: string) => {
+      ctx.beginPath();
+      ctx.arc(cx, y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = '#FAF7F0';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    };
+
+    drawDot(toY(cur.nashNoShortcut), '#2C5270');
+    if (showOptimum) drawDot(toY(cur.socialOptimum), '#2E7D62');
+    drawDot(yYes, '#D94E34');
+
+    const lx = padL + 12;
+    const ly = padT + 14;
+    const legendItems: Array<{ color: string; dashed?: boolean; label: string }> = [
+      { color: '#D94E34', label: 'With Shortcut (Selfish Nash)' },
+      { color: '#2C5270', dashed: true, label: 'Without Shortcut (Baseline)' },
+    ];
+    if (showOptimum) {
+      legendItems.push({ color: '#2E7D62', label: 'Coordinated Drivers (Social Optimum)' });
+    }
+
+    const boxH = legendItems.length * 18 + 12;
+    const boxW = showOptimum ? 248 : 216;
+    ctx.fillStyle = 'rgba(250, 247, 240, 0.92)';
+    ctx.strokeStyle = '#D4CBB8';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(lx - 8, ly - 9, boxW, boxH, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    legendItems.forEach((item, i) => {
+      const y = ly + i * 18 + 5;
+      ctx.beginPath();
+      ctx.moveTo(lx, y);
+      ctx.lineTo(lx + 18, y);
+      ctx.strokeStyle = item.color;
+      ctx.lineWidth = 2.5;
+      if (item.dashed) ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#1D2327';
+      ctx.fillText(item.label, lx + 24, y + 0.5);
+    });
+
+    ctx.restore();
+  };
+
+  const updateAll = () => {
+    const pt = evaluateClassicPhase(currentN);
+    slider.value = String(currentN);
+
+    if (nValEl) nValEl.textContent = `${currentN.toLocaleString()} cars`;
+    if (noPill) noPill.innerHTML = `No Shortcut: <strong>${pt.nashNoShortcut.toFixed(1)} min</strong>`;
+    if (yesPill) {
+      yesPill.innerHTML = `With Shortcut: <strong>${pt.nashWithShortcut.toFixed(1)} min</strong>`;
+      yesPill.className =
+        pt.regime === 'helps'
+          ? 'metric-pill is-sage'
+          : pt.regime === 'paradox'
+          ? 'metric-pill is-terracotta'
+          : 'metric-pill';
+    }
+    if (poaPill) {
+      poaPill.innerHTML = showOptimum
+        ? `Optimum: <strong>${pt.socialOptimum.toFixed(1)}m</strong> · PoA <strong>${pt.priceOfAnarchy.toFixed(2)}×</strong>`
+        : `Price of Anarchy: <strong>${pt.priceOfAnarchy.toFixed(2)}×</strong>`;
+      poaPill.className =
+        pt.priceOfAnarchy > 1.05 ? 'metric-pill is-amber' : 'metric-pill is-sage';
+    }
+    if (dotEl) {
+      dotEl.className =
+        pt.regime === 'helps'
+          ? 'plate-code-dot'
+          : pt.regime === 'paradox'
+          ? 'plate-code-dot is-alert'
+          : 'plate-code-dot is-amber';
+    }
+
+    cardHelps?.classList.toggle('is-current-sage', pt.regime === 'helps');
+    cardParadox?.classList.toggle('is-current-terracotta', pt.regime === 'paradox');
+    cardUnused?.classList.toggle('is-current-slate', pt.regime === 'unused');
+
+    const delta = pt.nashWithShortcut - pt.nashNoShortcut;
+    if (summaryEl) {
+      if (pt.regime === 'helps') {
+        summaryEl.innerHTML = `At <strong>N = ${currentN.toLocaleString()}</strong>: the shortcut <strong>saves ${Math.abs(delta).toFixed(1)} min</strong> (${pt.nashNoShortcut.toFixed(1)} → ${pt.nashWithShortcut.toFixed(1)} min).`;
+      } else if (pt.regime === 'paradox') {
+        summaryEl.innerHTML = `At <strong>N = ${currentN.toLocaleString()}</strong>: opening the shortcut adds <strong>+${delta.toFixed(1)} min</strong> (${pt.nashNoShortcut.toFixed(1)} → ${pt.nashWithShortcut.toFixed(1)} min).${
+          showOptimum
+            ? ` Coordinated drivers could average <strong>${pt.socialOptimum.toFixed(1)} min</strong>.`
+            : ''
+        }`;
+      } else {
+        summaryEl.innerHTML = `At <strong>N = ${currentN.toLocaleString()}</strong>: both narrow bridges already exceed 45 min, so <strong>0 drivers</strong> use the shortcut (${pt.nashWithShortcut.toFixed(1)} min tie).`;
+      }
+    }
+
+    drawChart();
+  };
+
+  slider.addEventListener('input', () => {
+    currentN = Number(slider.value);
+    updateAll();
+  });
+
+  modeNashBtn?.addEventListener('click', () => {
+    showOptimum = false;
+    modeNashBtn.classList.add('is-active');
+    modeOptBtn?.classList.remove('is-active');
+    updateAll();
+  });
+
+  modeOptBtn?.addEventListener('click', () => {
+    showOptimum = true;
+    modeOptBtn.classList.add('is-active');
+    modeNashBtn?.classList.remove('is-active');
+    updateAll();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-ch3-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentN = Number(btn.dataset.ch3Jump);
+      updateAll();
+    });
+  });
+
+  let dragging = false;
+  const scrubFromPointer = (ev: PointerEvent) => {
+    const rect = canvasEl.getBoundingClientRect();
+    const padL = 54;
+    const padR = 22;
+    const frac = Math.min(1, Math.max(0, (ev.clientX - rect.left - padL) / (rect.width - padL - padR)));
+    const snapped = Math.round((frac * 10000) / 100) * 100;
+    currentN = Math.min(10000, Math.max(500, snapped));
+    updateAll();
+  };
+
+  canvasEl.style.cursor = 'ew-resize';
+  canvasEl.addEventListener('pointerdown', (ev) => {
+    dragging = true;
+    canvasEl.setPointerCapture(ev.pointerId);
+    scrubFromPointer(ev);
+  });
+  canvasEl.addEventListener('pointermove', (ev) => {
+    if (dragging) scrubFromPointer(ev);
+  });
+  canvasEl.addEventListener('pointerup', () => {
+    dragging = false;
+  });
+
+  window.addEventListener('resize', () => drawChart());
+  updateAll();
+}
