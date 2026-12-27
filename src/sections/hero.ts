@@ -52,7 +52,7 @@ export function renderHero(): string {
 
               <p class="hero-caption" id="hero-caption">
                 Right now, traffic splits evenly between the North and South routes. Click below to
-                open a blazing-fast <strong>0-minute shortcut</strong> between Junction A and Junction B.
+                open a free <strong>0-minute shortcut</strong> between Junction A and Junction B.
               </p>
 
               <div style="display: flex; flex-direction: column; gap: 8px;">
@@ -166,7 +166,7 @@ export function initHero(): void {
       }
       if (captionEl) {
         captionEl.innerHTML =
-          'Wait for it… drivers spot the free bridge, pile onto <em>both</em> narrow bottlenecks, and trap the entire city at <strong>80 minutes</strong>. Wait—how?! Scroll down to dissect the trap.';
+          'Watch what happens: drivers spot the free bridge, pile onto <em>both</em> narrow bottlenecks, and trap everyone at <strong>80 minutes</strong>. How did a shortcut add 15 minutes? Scroll down to take the trap apart.';
       }
     } else {
       pathFlows = {
@@ -182,7 +182,7 @@ export function initHero(): void {
       }
       if (captionEl) {
         captionEl.innerHTML =
-          'Shortcut demolished! Traffic immediately relaxes back into two clean streams of 2,000 cars—and everyone gets <strong>15 minutes of their life back</strong>.';
+          'Shortcut closed. Traffic settles back into two 2,000-car streams, and everyone gets those <strong>15 minutes back</strong>.';
       }
     }
 

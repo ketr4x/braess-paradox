@@ -61,7 +61,10 @@ export function initTopRailScrollSpy(): void {
     }
 
     for (const link of links) {
-      link.classList.toggle('is-active', link.dataset.railTarget === currentId);
+      const isCurrent = link.dataset.railTarget === currentId;
+      link.classList.toggle('is-active', isCurrent);
+      if (isCurrent) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
     }
   };
 

@@ -220,7 +220,7 @@ const PUZZLES: PuzzleDef[] = [
     targetMaxTime: 66.0,
     mode: 'toggle-roads',
     solvedNote:
-      'In 2003, Seoul tore down the elevated Cheonggyecheon highway (168,000 cars/day) and restored a 6-km urban river park. Commuters fanned out—and city speeds improved!',
+      'In 2003, Seoul tore down the elevated Cheonggyecheon highway (168,000 cars/day) and restored a 6-km urban river park. Commuters spread out and city speeds improved.',
     buildNetwork: createSeoulNetwork,
   },
   {
@@ -229,7 +229,7 @@ const PUZZLES: PuzzleDef[] = [
     cityYear: 'NEW YORK · MIDTOWN GRID',
     headline: "NYC's 42nd Street Closure",
     brief:
-      'Midtown crawls at 81.0 min across a 2-block grid. Click streets to close the right crosstown shortcuts—careful, closing just one still leaves a detour! Target: ≤ 65.0 min.',
+      'Midtown crawls at 81.0 min across a 2-block grid. Click streets to close the right crosstown shortcuts (careful: closing just one still leaves a detour!). Target: ≤ 65.0 min.',
     targetMaxTime: 65.0,
     mode: 'toggle-roads',
     solvedNote:
@@ -246,7 +246,7 @@ const PUZZLES: PuzzleDef[] = [
     targetMaxTime: 65.05,
     mode: 'toll',
     solvedNote:
-      'Brilliant! A smart congestion toll changes selfish incentives without concrete demolition. (Bonus secret: at exactly 22.5 min toll, actual average drive time hits 64.7 min—even faster than closing the bridge!)',
+      'A well-tuned congestion toll changes selfish incentives without concrete demolition. Bonus: at a 22.5-min toll, actual average drive time hits 64.7 min, even faster than closing the bridge.',
     buildNetwork: () => createClassicDiamond({ totalCars: 4000, shortcutOpen: true, shortcutTime: 0, shortcutToll: 0 }),
   },
 ];
@@ -254,7 +254,7 @@ const PUZZLES: PuzzleDef[] = [
 export function renderChapter4(): string {
   const tabsHtml = PUZZLES.map(
     (p, i) => `
-      <button type="button" class="puzzle-tab${i === 0 ? ' is-active' : ''}" data-puzzle-id="${p.id}">
+      <button type="button" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}" class="puzzle-tab${i === 0 ? ' is-active' : ''}" data-puzzle-id="${p.id}">
         <span>${p.tabTitle}</span>
         <span class="solved-check" id="puzzle-check-${p.id}" style="display:none;">✓</span>
       </button>`
@@ -272,9 +272,9 @@ export function renderChapter4(): string {
       <div class="prose-col">
         <h2 class="chapter-title">Demolish a Road to Fix the City</h2>
         <p class="chapter-lead">
-          Braess's Paradox isn't just a math-department parlor trick. Real cities—from Stuttgart to
-          New York to Seoul—have stumbled onto it by accident when a bridge closed for repairs or a
-          highway was torn down for a park, and traffic mysteriously <em>vanished</em>.
+          Braess's Paradox shows up on real asphalt, not only on blackboards. Cities from Stuttgart
+          to New York to Seoul have run into it when a bridge closed for repairs or an elevated
+          highway came down for a park, and traffic actually moved <em>faster</em>.
         </p>
         <p>
           Put on your Chief Transit Planner badge. Solve all three real-world inspired city puzzles
@@ -359,22 +359,22 @@ export function renderChapter4(): string {
         </div>
       </div>
 
-      <!-- Bonus Mechanical Easter Egg -->
+      <!-- Bonus Mechanical Analog -->
       <div class="prose-col" style="margin-top: 52px;">
         <h3 style="font-size: 1.65rem; margin-bottom: 12px;">
-          Wait—It Works With Springs Too?!
+          It Even Works With Springs
         </h3>
         <p>
-          If Braess's Paradox still feels like a quirky quirk of human psychology, prepare to have
-          your mind bent by plain old Newtonian physics. In 1991, Joel Cohen and Paul Horowitz
-          published a paper in <em>Nature</em> showing that <strong>inanimate springs</strong> fall
-          for the exact same trap.
+          If Braess's Paradox still sounds like a quirk of human psychology, look at what plain
+          Newtonian mechanics does. In 1991, Joel Cohen and Paul Horowitz published a paper in
+          <em>Nature</em> showing that <strong>ordinary springs</strong> fall into the exact same
+          trap.
         </p>
         <p>
           Below, a 10 kg weight hangs from two identical elastic springs connected in series by a
           taut red center string, while two loose safety strings droop idly on the sides. Click
-          <strong>Snip the Middle String</strong>—removing a load-bearing support—and watch which
-          way the heavy weight moves.
+          <strong>Snip the Middle String</strong> to remove a load-bearing support, then watch which
+          way the weight moves.
         </p>
       </div>
 
@@ -409,9 +409,10 @@ export function renderChapter4(): string {
                   to <strong>246 cm</strong> while the safety strings hang slack.
                 </p>
                 <div class="prose-note" style="margin: 0; font-size: 13px; padding: 10px 12px;">
-                  <strong>Why it's Braess's Paradox:</strong> Tension flows like traffic! Removing
-                  the center string splits the load <strong>in parallel</strong>—5 kg per
-                  spring—so each spring shortens by half and lifts the weight <strong>+40 cm higher</strong>!
+                  <strong>Why it's Braess's Paradox:</strong> Tension behaves like traffic. Cutting
+                  the center string puts the springs <strong>in parallel</strong> (5 kg per spring
+                  instead of 10 kg), so each spring stretches half as far and pulls the weight
+                  <strong>+40 cm higher</strong>.
                 </div>
               </div>
 
@@ -519,14 +520,17 @@ export function initChapter4(): void {
     if (feedbackEl) {
       if (!isConnected) {
         feedbackEl.innerHTML =
-          '<strong>Oops!</strong> You cut off every route to downtown—reopen a street to reconnect commuters.';
+          '<strong>Oops!</strong> You cut off every route to downtown. Reopen a street to reconnect commuters.';
       } else if (solved) {
         feedbackEl.innerHTML = `<strong>Solved (${avg.toFixed(1)} min)!</strong> ${puzzle.solvedNote}`;
       } else if (puzzle.id === 'nyc') {
         const wClosed = !network.edges.find((e) => e.id === '42W')?.open;
         const eClosed = !network.edges.find((e) => e.id === '42E')?.open;
         if (wClosed !== eClosed) {
-          feedbackEl.innerHTML = `<strong>Getting closer (${avg.toFixed(1)} min)!</strong> Commuters are still detouring through the other half of 42nd Street—close both crosstown cuts!`;
+          feedbackEl.innerHTML =
+            avg < 79
+              ? `<strong>Getting closer (${avg.toFixed(1)} min)!</strong> Commuters are still cutting across East 42nd Street. Close both crosstown cuts.`
+              : `<strong>One down, one to go (still ${avg.toFixed(1)} min).</strong> Everyone is still funneling through West 42nd Street. Close both crosstown cuts.`;
         } else {
           feedbackEl.textContent =
             'Hint: Look at the two vertical 1-minute crosstown shortcuts on 42nd Street.';
@@ -551,7 +555,9 @@ export function initChapter4(): void {
     network = puzzle.buildNetwork();
 
     document.querySelectorAll<HTMLButtonElement>('.puzzle-tab').forEach((btn, i) => {
-      btn.classList.toggle('is-active', i === idx);
+      const isSelected = i === idx;
+      btn.classList.toggle('is-active', isSelected);
+      btn.setAttribute('aria-selected', String(isSelected));
     });
 
     if (toggleHintEl) {
@@ -614,7 +620,7 @@ export function initChapter4(): void {
         snipBtn.classList.add('is-sage');
         if (explainEl) {
           explainEl.innerHTML =
-            '<strong>Whoa!</strong> Cutting the middle string snapped both safety strings taut and split the 10 kg load 50/50 across the two springs in <strong>parallel</strong>—lifting the heavy weight <strong>+40 cm higher</strong>!';
+            'Cutting the middle string pulled both safety strings taut and split the 10 kg load 50/50 across the two springs in <strong>parallel</strong>, lifting the weight <strong>+40 cm higher</strong>.';
         }
       } else {
         snipBtn.textContent = '✂ Snip the Middle String';

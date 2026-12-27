@@ -19,6 +19,8 @@ export class SpringParadoxToy {
   private vW = 0;
   private snipFlash = 0;
   private snipGap = 0;
+  private lastEmittedWeightCm = -1;
+  private lastEmittedIsCut: boolean | null = null;
 
   private rafId: number | null = null;
   private lastTime = 0;
@@ -73,20 +75,30 @@ export class SpringParadoxToy {
     else this.snip();
   }
 
-  private emitState(): void {
+  private emitState(force = false): void {
     const baseline = 246;
+    const weightCm = Math.round(this.yW);
+    if (!force && weightCm === this.lastEmittedWeightCm && this.isCut === this.lastEmittedIsCut) {
+      return;
+    }
+    this.lastEmittedWeightCm = weightCm;
+    this.lastEmittedIsCut = this.isCut;
     this.onStateChange?.({
       isCut: this.isCut,
-      weightCm: Math.round(this.yW),
-      riseCm: Math.round(baseline - this.yW),
+      weightCm,
+      riseCm: baseline - weightCm,
     });
   }
 
   private resize(): void {
     const rect = this.canvas.getBoundingClientRect();
-    this.width = Math.max(280, Math.floor(rect.width || 420));
-    this.height = 360;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(280, Math.floor(rect.width || 420));
+    const h = 360;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (w === this.width && h === this.height && dpr === this.dpr) return;
+    this.width = w;
+    this.height = h;
+    this.dpr = dpr;
     this.canvas.width = Math.floor(this.width * this.dpr);
     this.canvas.height = Math.floor(this.height * this.dpr);
   }
@@ -117,7 +129,7 @@ export class SpringParadoxToy {
   private startLoop(): void {
     const tick = (now: number) => {
       if (!this.lastTime) this.lastTime = now;
-      const dt = Math.min(0.032, (now - this.lastTime) / 1000);
+      const dt = Math.max(0, Math.min(0.032, (now - this.lastTime) / 1000));
       this.lastTime = now;
 
       if (this.isVisible) {
@@ -155,9 +167,7 @@ export class SpringParadoxToy {
       this.snipGap = Math.min(1, this.snipGap + dt * 4.5);
     }
 
-    if (Math.abs(this.vW) > 0.5) {
-      this.emitState();
-    }
+    this.emitState();
   }
 
   private drawSpring(
@@ -359,15 +369,16 @@ export class SpringParadoxToy {
       ctx.fillText('✂ SNIP ME', midX, midY - 15);
       ctx.restore();
     } else {
-      const d = 14;
+      const dxEnd = 8 + this.snipGap * 10;
+      const dyEnd = 6 + this.snipGap * 10;
       ctx.save();
       ctx.strokeStyle = '#D94E34';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(colLeft, pAy);
-      ctx.lineTo(colLeft + d, pAy + 10);
+      ctx.lineTo(colLeft + dxEnd, pAy + dyEnd);
       ctx.moveTo(colRight, pBy);
-      ctx.lineTo(colRight - d, pBy + 12);
+      ctx.lineTo(colRight - dxEnd, pBy + dyEnd + 2);
       ctx.stroke();
 
       if (this.snipFlash > 0.01) {
@@ -431,7 +442,7 @@ export class SpringParadoxToy {
     ctx.restore();
 
     if (this.isCut && this.yW < 236) {
-      const arrowX = cx + 68;
+      const arrowX = Math.min(this.width - 74, cx + 68);
       ctx.save();
       ctx.strokeStyle = '#2E7D62';
       ctx.fillStyle = '#2E7D62';

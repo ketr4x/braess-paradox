@@ -33,8 +33,8 @@ export function renderChapter5(): string {
             </span>
             <div class="plate-metrics">
               <div class="seg-control" role="group" aria-label="Sandbox routing mode">
-                <button type="button" class="seg-btn is-active" id="sb-mode-nash">Selfish (Nash)</button>
-                <button type="button" class="seg-btn" id="sb-mode-opt">Social Optimum</button>
+                <button type="button" class="seg-btn is-active" id="sb-mode-nash" aria-pressed="true">Selfish (Nash)</button>
+                <button type="button" class="seg-btn" id="sb-mode-opt" aria-pressed="false">Social Optimum</button>
               </div>
             </div>
           </div>
@@ -46,7 +46,7 @@ export function renderChapter5(): string {
               </div>
               <div class="plate-footer-bar" style="border-top: none;">
                 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                  <button type="button" class="mech-btn is-subtle" id="sb-play-btn" style="min-height: 36px; padding: 6px 12px; font-size: 13px;">
+                  <button type="button" class="mech-btn is-subtle" id="sb-play-btn" aria-pressed="false" style="min-height: 36px; padding: 6px 12px; font-size: 13px;">
                     ⏸ Pause Cars
                   </button>
                   <button type="button" class="mech-btn is-subtle" id="sb-step-btn" style="min-height: 36px; padding: 6px 12px; font-size: 13px;">
@@ -130,29 +130,28 @@ export function renderChapter5(): string {
             <em>"More capacity can never hurt."</em>
           </p>
           <p>
-            Braess's Paradox is a quiet, mathematical reminder that in systems full of independent
-            decision-makers—whether commuters in morning rush hour, packets on the internet, or
-            tension in steel springs—<strong>local greed does not automatically add up to global
-            good</strong>. Sometimes the smartest thing you can build is a park where a highway
-            used to be.
+            Braess's Paradox is a sharp counterexample. Whenever independent agents chase their own
+            shortest path (drivers at rush hour, packets across a network, or forces through steel
+            springs), <strong>local self-interest can leave the whole system worse off</strong>.
+            Sometimes the fastest road you can build is a park where a highway used to be.
           </p>
 
           <div class="clock-eyebrow" style="margin-top: 22px;">Further Reading &amp; Sources</div>
           <ul class="refs-list">
             <li>
-              <strong>Dietrich Braess (1968)</strong> — <em>"Über ein Paradoxon aus der Verkehrsplanung"</em>,
-              Unternehmensforschung 12, 258–268 (translated in <em>Transportation Science</em>, 2005).
+              <strong>Dietrich Braess (1968):</strong> <em>"Über ein Paradoxon aus der Verkehrsplanung"</em>,
+              Unternehmensforschung 12, 258-268 (translated in <em>Transportation Science</em>, 2005).
             </li>
             <li>
-              <strong>Joel E. Cohen &amp; Paul Horowitz (1991)</strong> — <em>"Paradoxical behaviour of mechanical and electrical networks"</em>,
-              Nature 352, 699–701.
+              <strong>Joel E. Cohen &amp; Paul Horowitz (1991):</strong> <em>"Paradoxical behaviour of mechanical and electrical networks"</em>,
+              Nature 352, 699-701.
             </li>
             <li>
-              <strong>Tim Roughgarden &amp; Éva Tardos (2002)</strong> — <em>"How Bad is Selfish Routing?"</em>,
-              Journal of the ACM 49(2), 236–259 (proving the 4/3 Price of Anarchy bound).
+              <strong>Tim Roughgarden &amp; Éva Tardos (2002):</strong> <em>"How Bad is Selfish Routing?"</em>,
+              Journal of the ACM 49(2), 236-259 (proving the 4/3 Price of Anarchy bound).
             </li>
             <li>
-              <strong>Seoul Cheonggyecheon Restoration (2003–2005)</strong> &amp; <strong>NYC 42nd Street Earth Day Closure (1990)</strong> —
+              <strong>Seoul Cheonggyecheon Restoration (2003-2005)</strong> &amp; <strong>NYC 42nd Street Earth Day Closure (1990):</strong>
               documented urban case studies in induced demand and counterintuitive road-diet speedups.
             </li>
           </ul>
@@ -233,10 +232,12 @@ export function initChapter5(): void {
     }
     if (optValEl) {
       optValEl.textContent = optRes.connected ? `${optRes.avgTravelTime.toFixed(1)} min` : 'CUT';
+      optValEl.style.color = optRes.connected ? 'var(--sage)' : 'var(--terracotta)';
     }
     if (poaValEl) {
       if (!nashRes.connected || !optRes.connected) {
-        poaValEl.textContent = '—';
+        poaValEl.textContent = 'n/a';
+        poaValEl.style.color = 'var(--ink-muted)';
       } else {
         const poa = nashRes.avgTravelTime / Math.max(0.01, optRes.avgTravelTime);
         poaValEl.textContent = `${poa.toFixed(2)}×`;
@@ -259,6 +260,7 @@ export function initChapter5(): void {
       const edge = network.edges.find((e) => e.id === eid);
       if (!edge) return;
       btn.classList.toggle('is-closed', !edge.open);
+      btn.setAttribute('aria-pressed', String(edge.open));
       const badge = btn.lastElementChild;
       if (badge) badge.textContent = edge.open ? 'OPEN' : 'CLOSED';
     });
@@ -299,20 +301,25 @@ export function initChapter5(): void {
   modeNashBtn?.addEventListener('click', () => {
     viewMode = 'nash';
     modeNashBtn.classList.add('is-active');
+    modeNashBtn.setAttribute('aria-pressed', 'true');
     modeOptBtn?.classList.remove('is-active');
+    modeOptBtn?.setAttribute('aria-pressed', 'false');
     refresh();
   });
 
   modeOptBtn?.addEventListener('click', () => {
     viewMode = 'optimum';
     modeOptBtn.classList.add('is-active');
+    modeOptBtn.setAttribute('aria-pressed', 'true');
     modeNashBtn?.classList.remove('is-active');
+    modeNashBtn?.setAttribute('aria-pressed', 'false');
     refresh();
   });
 
   playBtn?.addEventListener('click', () => {
     paused = !paused;
     view.setPaused(paused);
+    playBtn.setAttribute('aria-pressed', String(paused));
     playBtn.textContent = paused ? '▶ Play Cars' : '⏸ Pause Cars';
   });
 
@@ -320,7 +327,10 @@ export function initChapter5(): void {
     if (!paused) {
       paused = true;
       view.setPaused(true);
-      if (playBtn) playBtn.textContent = '▶ Play Cars';
+      if (playBtn) {
+        playBtn.setAttribute('aria-pressed', 'true');
+        playBtn.textContent = '▶ Play Cars';
+      }
     }
     view.stepFrame(0.14);
   });
@@ -334,7 +344,9 @@ export function initChapter5(): void {
     });
     viewMode = 'nash';
     modeNashBtn?.classList.add('is-active');
+    modeNashBtn?.setAttribute('aria-pressed', 'true');
     modeOptBtn?.classList.remove('is-active');
+    modeOptBtn?.setAttribute('aria-pressed', 'false');
     nSlider.value = '4000';
     timeSlider.value = '0';
     tollSlider.value = '0';
@@ -343,7 +355,10 @@ export function initChapter5(): void {
     if (tollValEl) tollValEl.textContent = '0.0 min';
     paused = false;
     view.setPaused(false);
-    if (playBtn) playBtn.textContent = '⏸ Pause Cars';
+    if (playBtn) {
+      playBtn.setAttribute('aria-pressed', 'false');
+      playBtn.textContent = '⏸ Pause Cars';
+    }
     refresh();
   });
 

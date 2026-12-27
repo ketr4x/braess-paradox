@@ -89,6 +89,7 @@ export class TransitNetworkCanvas {
   private rebelCar: RebelCar | null = null;
   private hoveredEdgeId: string | null = null;
   private selectedEdgeId: string | null = null;
+  private edgeBadgeRects = new Map<string, { x: number; y: number; w: number; h: number }>();
 
   private rafId: number | null = null;
   private lastTime = 0;
@@ -333,8 +334,18 @@ export class TransitNetworkCanvas {
 
   private hitTestEdge(ev: MouseEvent): RoadEdge | null {
     const rect = this.canvas.getBoundingClientRect();
-    const mx = ev.clientX - rect.left;
-    const my = ev.clientY - rect.top;
+    const scaleX = this.width / Math.max(1, rect.width);
+    const scaleY = this.height / Math.max(1, rect.height);
+    const mx = (ev.clientX - rect.left) * scaleX;
+    const my = (ev.clientY - rect.top) * scaleY;
+
+    for (let i = this.network.edges.length - 1; i >= 0; i--) {
+      const edge = this.network.edges[i];
+      const box = this.edgeBadgeRects.get(edge.id);
+      if (box && mx >= box.x && mx <= box.x + box.w && my >= box.y && my <= box.y + box.h) {
+        return edge;
+      }
+    }
 
     let best: RoadEdge | null = null;
     let bestDist = 24;
@@ -355,7 +366,7 @@ export class TransitNetworkCanvas {
   private startLoop(): void {
     const tick = (now: number) => {
       if (!this.lastTime) this.lastTime = now;
-      const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - this.lastTime) / 1000));
       this.lastTime = now;
 
       if (this.isVisible) {
@@ -435,6 +446,7 @@ export class TransitNetworkCanvas {
       this.drawRebelCar(ctx, this.rebelCar);
     }
 
+    this.edgeBadgeRects.clear();
     for (const edge of ordered) {
       this.drawEdgeBadge(ctx, edge);
     }
@@ -656,30 +668,33 @@ export class TransitNetworkCanvas {
     ctx.save();
 
     if (!edge.open) {
-      if (edge.kind === 'shortcut' || this.hoveredEdgeId === edge.id) {
-        const tag = edge.kind === 'shortcut' ? `CLOSED · ${edge.b}m` : 'CLOSED';
-        ctx.font = '600 10.5px "JetBrains Mono", monospace';
-        const w = ctx.measureText(tag).width + 14;
-        ctx.fillStyle = 'rgba(237, 230, 214, 0.94)';
-        ctx.strokeStyle = COLORS.closed;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(bx - w / 2, by - 11, w, 22, 5);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = COLORS.inkMuted;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(tag, bx, by + 0.5);
-      }
+      const tag = edge.kind === 'shortcut' ? `CLOSED · ${edge.b}m` : 'CLOSED';
+      ctx.font = '600 10.5px "JetBrains Mono", monospace';
+      const w = ctx.measureText(tag).width + 14;
+      const h = 22;
+      bx = Math.max(w / 2 + 6, Math.min(this.width - w / 2 - 6, bx));
+      by = Math.max(h / 2 + 6, Math.min(this.height - h / 2 - 6, by));
+      this.edgeBadgeRects.set(edge.id, { x: bx - w / 2, y: by - h / 2, w, h });
+
+      ctx.fillStyle = 'rgba(237, 230, 214, 0.94)';
+      ctx.strokeStyle = this.hoveredEdgeId === edge.id ? COLORS.slateBlue : COLORS.closed;
+      ctx.lineWidth = this.hoveredEdgeId === edge.id ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.roundRect(bx - w / 2, by - h / 2, w, h, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = COLORS.inkMuted;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tag, bx, by + 0.5);
       ctx.restore();
       return;
     }
 
     const tt = Math.round((state?.travelTime ?? edge.b) * 10) / 10;
     const ttText = Number.isInteger(tt) ? `${tt} min` : `${tt.toFixed(1)} min`;
-    const tollSuffix = edge.toll && edge.toll > 0 ? ` +${edge.toll}t` : '';
-    const line1 = `${ttText}${tollSuffix}`;
+    const hasToll = Boolean(edge.toll && edge.toll > 0);
+    const line1 = hasToll ? `${edge.b}m + ${edge.toll}m toll` : ttText;
 
     const showSub = this.options.showFormulas || this.options.showFlowCounts;
     const cleanFormula =
@@ -692,7 +707,11 @@ export class TransitNetworkCanvas {
         : edge.formulaLabel;
 
     let line2 = '';
-    if (this.options.showFlowCounts && this.options.showFormulas) {
+    if (hasToll && this.options.showFlowCounts) {
+      line2 = `${Math.round(state?.flow ?? 0).toLocaleString()} cars`;
+    } else if (hasToll && this.options.showFormulas) {
+      line2 = 'Tolled Link';
+    } else if (this.options.showFlowCounts && this.options.showFormulas) {
       const carsText = Math.round(state?.flow ?? 0).toLocaleString();
       line2 = `${edge.formulaLabel} · ${carsText}`;
     } else if (this.options.showFlowCounts) {
@@ -715,6 +734,7 @@ export class TransitNetworkCanvas {
 
     bx = Math.max(boxW / 2 + 6, Math.min(this.width - boxW / 2 - 6, bx));
     by = Math.max(boxH / 2 + 6, Math.min(this.height - boxH / 2 - 6, by));
+    this.edgeBadgeRects.set(edge.id, { x: bx - boxW / 2, y: by - boxH / 2, w: boxW, h: boxH });
 
     const isHighlighted = this.hoveredEdgeId === edge.id || this.selectedEdgeId === edge.id;
     const isHot = (state?.congestion ?? 0) > 0.72 || (edge.kind === 'shortcut' && (state?.flow ?? 0) > 10);

@@ -208,7 +208,7 @@ export function evaluatePathFlows(
 export function solveEquilibrium(
   network: TransitNetwork,
   mode: 'nash' | 'optimum' = 'nash',
-  iterations = 180
+  iterations = 240
 ): EquilibriumResult {
   const paths = enumerateOpenPaths(network);
   if (paths.length === 0) {
@@ -224,68 +224,72 @@ export function solveEquilibrium(
   }
 
   const edgeFlows: Record<string, number> = {};
-  const recomputeEdgeFlows = () => {
-    for (const e of network.edges) edgeFlows[e.id] = 0;
-    for (const p of paths) {
-      const f = pathFlowMap[p.id];
-      for (const eid of p.edgeIds) {
-        edgeFlows[eid] += f;
-      }
+  for (const e of network.edges) edgeFlows[e.id] = 0;
+  for (const p of paths) {
+    const f = pathFlowMap[p.id];
+    for (const eid of p.edgeIds) {
+      edgeFlows[eid] += f;
     }
-  };
+  }
 
-  recomputeEdgeFlows();
+  const pathMarginalCost = (p: RoutePath): number => {
+    let cost = 0;
+    for (const eid of p.edgeIds) {
+      const e = edgeById.get(eid)!;
+      const x = edgeFlows[eid];
+      cost += mode === 'nash' ? e.a * x + e.b + (e.toll ?? 0) : 2 * e.a * x + e.b;
+    }
+    return cost;
+  };
 
   for (let iter = 0; iter < iterations; iter++) {
     let bestPath = paths[0];
     let bestCost = Infinity;
+    let worstActivePath: RoutePath | null = null;
+    let worstActiveCost = -Infinity;
 
     for (const p of paths) {
-      let cost = 0;
-      for (const eid of p.edgeIds) {
-        const e = edgeById.get(eid)!;
-        const x = edgeFlows[eid];
-        cost += mode === 'nash' ? e.a * x + e.b + (e.toll ?? 0) : 2 * e.a * x + e.b;
-      }
+      const cost = pathMarginalCost(p);
       if (cost < bestCost) {
         bestCost = cost;
         bestPath = p;
       }
-    }
-
-    const yEdge: Record<string, number> = {};
-    for (const e of network.edges) yEdge[e.id] = 0;
-    for (const eid of bestPath.edgeIds) yEdge[eid] = N;
-
-    let num = 0;
-    let den = 0;
-    for (const e of network.edges) {
-      if (!e.open) continue;
-      const x = edgeFlows[e.id];
-      const d = yEdge[e.id] - x;
-      if (mode === 'nash') {
-        num += (e.a * x + e.b + (e.toll ?? 0)) * d;
-        den += e.a * d * d;
-      } else {
-        num += (2 * e.a * x + e.b) * d;
-        den += 2 * e.a * d * d;
+      if (pathFlowMap[p.id] > 1e-9 && cost > worstActiveCost) {
+        worstActiveCost = cost;
+        worstActivePath = p;
       }
     }
 
-    let alpha: number;
-    if (den > 1e-12) {
-      alpha = Math.min(1, Math.max(0, -num / den));
-    } else {
-      alpha = num < -1e-9 ? 2 / (iter + 2) : 0;
+    if (!worstActivePath || worstActivePath.id === bestPath.id) break;
+    const gap = worstActiveCost - bestCost;
+    if (gap < 1e-7) break;
+
+    const diff: Record<string, number> = {};
+    for (const eid of bestPath.edgeIds) diff[eid] = (diff[eid] ?? 0) + 1;
+    for (const eid of worstActivePath.edgeIds) diff[eid] = (diff[eid] ?? 0) - 1;
+
+    let curvature = 0;
+    for (const eid in diff) {
+      const d = diff[eid];
+      if (d === 0) continue;
+      const e = edgeById.get(eid)!;
+      curvature += (mode === 'nash' ? e.a : 2 * e.a) * d * d;
     }
 
-    if (alpha < 1e-8) break;
+    const available = pathFlowMap[worstActivePath.id];
+    const delta = curvature > 1e-12 ? Math.min(available, gap / curvature) : available;
+    if (delta < 1e-10) break;
 
-    for (const p of paths) {
-      const target = p.id === bestPath.id ? N : 0;
-      pathFlowMap[p.id] = pathFlowMap[p.id] + alpha * (target - pathFlowMap[p.id]);
+    pathFlowMap[worstActivePath.id] -= delta;
+    if (pathFlowMap[worstActivePath.id] < 1e-10) pathFlowMap[worstActivePath.id] = 0;
+    pathFlowMap[bestPath.id] += delta;
+
+    for (const eid in diff) {
+      const d = diff[eid];
+      if (d !== 0) {
+        edgeFlows[eid] = Math.max(0, edgeFlows[eid] + delta * d);
+      }
     }
-    recomputeEdgeFlows();
   }
 
   return evaluatePathFlows(network, paths, pathFlowMap);

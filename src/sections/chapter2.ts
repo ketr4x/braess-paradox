@@ -20,19 +20,18 @@ export function renderChapter2(): string {
         <h2 class="chapter-title">Build the 0-Minute Superhighway</h2>
         <p class="chapter-lead">
           Sixty-five minutes is fine, thinks the city planner, but we can do better. Right now,
-          every commuter has to suffer through a slow 45-minute highway. What if we link
-          <strong>Junction A</strong> directly to <strong>Junction B</strong> with a gleaming,
-          one-way <strong>0-minute express bridge</strong>?
+          every commuter has to sit through a 45-minute highway. What if we connect
+          <strong>Junction A</strong> directly to <strong>Junction B</strong> with a one-way
+          <strong>0-minute express bridge</strong>?
         </p>
         <p>
-          Think about how tempting that looks on Day One. The first clever driver realizes:
-          <em>"Wait—the North Bridge takes 20 min, the new bridge takes 0 min, and the South Bridge
-          takes 20 min. That's 40 minutes instead of 65! I'm skipping BOTH highways!"</em>
+          Think about how tempting that looks on Day One. The first clever driver does the math:
+          <em>"Hold on: the North Bridge takes 20 min, the new bridge takes 0 min, and the South
+          Bridge takes 20 min. That's 40 minutes instead of 65. I can skip both highways!"</em>
         </p>
         <p>
-          Flip the mechanical switch below to open the bridge. Watch the live commute sparkline as
-          early switchers celebrate—and then see what happens when everyone else has the exact same
-          "clever" idea.
+          Flip the switch below to open the bridge. Watch the live commute chart as early switchers
+          celebrate, then see what happens once everyone else has the same bright idea.
         </p>
       </div>
 
@@ -108,7 +107,7 @@ export function renderChapter2(): string {
 
           <div class="plate-footer-bar">
             <span id="ch2-route-breakdown" class="mono" style="font-size: 12px;">
-              Top: 2,000 (65m) · Shortcut: 0 (—) · Bottom: 2,000 (65m)
+              Top: 2,000 (65m) · Shortcut: 0 (closed) · Bottom: 2,000 (65m)
             </span>
             <span style="font-size: 12.5px;">Tip: Flip the bridge off &amp; on again to replay the cascade.</span>
           </div>
@@ -124,10 +123,10 @@ export function renderChapter2(): string {
           another 5 minutes! The city is locked in a worse Nash Equilibrium.
         </div>
         <p>
-          In 1968, German mathematician <strong>Dietrich Braess</strong> discovered this exact
-          phenomenon. Adding a zero-cost road didn't just fail to help—it acted like a magnet that
-          pulled commuters off the uncongested highways and funneled <em>everyone</em> through
-          <em>both</em> narrow bridges at once.
+          In 1968, German mathematician <strong>Dietrich Braess</strong> worked out this exact
+          example. Adding a zero-cost road acted like a magnet. It pulled commuters off the
+          uncongested highways and funneled <em>everyone</em> through <em>both</em> narrow bridges
+          at once.
         </p>
       </div>
     </section>
@@ -282,6 +281,23 @@ export function initChapter2(): void {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
+    if (historyShortcut.some((v) => v !== null)) {
+      ctx.font = '600 9px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const lyLeg = padT + 4;
+      ctx.strokeStyle = 'rgba(44, 82, 112, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 2]);
+      ctx.beginPath();
+      ctx.moveTo(padL + 6, lyLeg);
+      ctx.lineTo(padL + 20, lyLeg);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#2C5270';
+      ctx.fillText('Shortcut time', padL + 24, lyLeg + 0.5);
+    }
+
     ctx.restore();
   };
 
@@ -327,9 +343,9 @@ export function initChapter2(): void {
     }
 
     if (routeBreakdown) {
-      const tStr = topPf ? `${topPf.travelTime.toFixed(0)}m` : '—';
-      const bStr = botPf ? `${botPf.travelTime.toFixed(0)}m` : '—';
-      const zStr = zigPf ? `${zigPf.travelTime.toFixed(0)}m` : '—';
+      const tStr = topPf ? `${topPf.travelTime.toFixed(0)}m` : 'closed';
+      const bStr = botPf ? `${botPf.travelTime.toFixed(0)}m` : 'closed';
+      const zStr = zigPf ? `${zigPf.travelTime.toFixed(0)}m` : 'closed';
       routeBreakdown.textContent = `Top: ${topFlow.toLocaleString()} (${tStr}) · Shortcut: ${abFlow.toLocaleString()} (${zStr}) · Bottom: ${botFlow.toLocaleString()} (${bStr})`;
     }
 
@@ -352,7 +368,7 @@ export function initChapter2(): void {
         narratorCard.className = 'narrator-card is-terracotta';
         narratorStage.textContent = 'Stage 3 · Trapped at 80 Minutes';
         narratorText.innerHTML =
-          'All 4,000 drivers now cram through both narrow bridges: <strong>40 + 0 + 40 = 80.0 min</strong>. Literally everyone is <strong>15 minutes worse off</strong>!';
+          'All 4,000 drivers now cram through both narrow bridges: <strong>40 + 0 + 40 = 80.0 min</strong>. Every single commuter is now <strong>15 minutes worse off</strong>.';
       }
     }
 
@@ -362,6 +378,7 @@ export function initChapter2(): void {
       rebelActive = false;
       view.clearRebelCar();
       rebelResult?.classList.remove('is-visible');
+      rebelBtn.textContent = 'Try Switching Back! (1 Solo Driver)';
     }
 
     drawSparkline();
@@ -388,6 +405,7 @@ export function initChapter2(): void {
       rebelActive = false;
       view.clearRebelCar();
       rebelResult?.classList.remove('is-visible');
+      rebelBtn.textContent = 'Try Switching Back! (1 Solo Driver)';
       if (bridgeLabel) bridgeLabel.textContent = 'Build Express Bridge (A → B, 0 min)';
     }
 

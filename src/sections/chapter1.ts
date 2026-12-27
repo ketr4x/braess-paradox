@@ -33,9 +33,9 @@ export function renderChapter1(): string {
           crawls to 40 minutes.
         </p>
         <p>
-          Drag the split slider below to send more commuters North or South—or flip on
-          <strong>Let Drivers Decide</strong> and watch selfish individuals automatically balance
-          the network. Click or hover any road to inspect its math.
+          Drag the split slider below to send more commuters North or South, or switch on
+          <strong>Let Drivers Decide</strong> to watch commuters balance the network on their own.
+          Click or hover any road to inspect its math.
         </p>
       </div>
 
@@ -74,7 +74,7 @@ export function renderChapter1(): string {
             <div class="slider-group">
               <div class="slider-label-row">
                 <label for="ch1-split-slider">Route Split (North vs. South)</label>
-                <span class="slider-value" id="ch1-split-value">2,000 North · 2,000 South</span>
+                <span class="slider-value" id="ch1-split-value">3,200 North · 800 South</span>
               </div>
               <input
                 type="range"
@@ -116,9 +116,9 @@ export function renderChapter1(): string {
         <div class="prose-note is-good">
           <strong>Nash Equilibrium (in plain English):</strong> At a 2,000 / 2,000 split, both
           routes take exactly <strong>65 minutes</strong> (<span class="mono">2000/100 + 45</span>).
-          No driver has any reason to switch routes—because switching would just make the other
-          bridge slower. Nobody coordinated this; pure selfishness accidentally achieved the
-          <em>fastest possible</em> outcome for the city.
+          No driver gains anything by switching, since moving to the other bridge only slows it down.
+          Nobody planned this, yet pure self-interest landed on the <em>fastest possible</em> split
+          for the whole town.
         </div>
         <p>
           It feels reassuring, right? Free choice + more asphalt should always make cities faster.
@@ -154,13 +154,14 @@ export function initChapter1(): void {
     'SB>BT': 800,
   };
   let autoMode = false;
-  let inspectedEdge: RoadEdge | null = null;
+  let hoveredEdge: RoadEdge | null = null;
+  let selectedEdge: RoadEdge | null = null;
   let lastUiUpdate = 0;
 
   const evalCurrent = () => evaluatePathFlows(network, enumerateOpenPaths(network), pathFlows);
 
-  const renderInspector = (edge: RoadEdge | null) => {
-    inspectedEdge = edge;
+  const renderInspector = () => {
+    const edge = hoveredEdge ?? selectedEdge;
     if (!inspectorEl || !inspectorFormulaEl) return;
     const res = evalCurrent();
     if (!edge) {
@@ -184,10 +185,14 @@ export function initChapter1(): void {
     height: 310,
     showFormulas: true,
     showFlowCounts: true,
-    onEdgeHover: (edge) => renderInspector(edge),
+    onEdgeHover: (edge) => {
+      hoveredEdge = edge;
+      renderInspector();
+    },
     onEdgeClick: (edge) => {
-      view.setSelectedEdge(edge.id);
-      renderInspector(edge);
+      selectedEdge = selectedEdge?.id === edge.id ? null : edge;
+      view.setSelectedEdge(selectedEdge?.id ?? null);
+      renderInspector();
     },
   });
 
@@ -236,7 +241,7 @@ export function initChapter1(): void {
     if (statusText) {
       if (balanced) {
         statusText.innerHTML =
-          'Balanced! Both North and South take <strong>65.0 min</strong>—nobody can shave a single second by switching routes.';
+          'Balanced! Both North and South take <strong>65.0 min</strong>, so nobody can save time by switching.';
       } else if (topT > botT) {
         statusText.innerHTML = autoMode
           ? `Drivers are fleeing the crowded North bridge (<strong>${topT.toFixed(1)} min</strong>) for the faster South route (<strong>${botT.toFixed(1)} min</strong>)…`
@@ -248,8 +253,8 @@ export function initChapter1(): void {
       }
     }
 
-    if (inspectedEdge) {
-      renderInspector(inspectedEdge);
+    if (hoveredEdge || selectedEdge) {
+      renderInspector();
     }
   };
 

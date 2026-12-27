@@ -2,7 +2,7 @@
   "name": "braess-paradox",
   "version": "1.0.0",
   "private": true,
-  "description": "The Road That Makes Traffic Worse — an interactive explorable essay on Braess's Paradox",
+  "description": "An interactive explorable essay on Braess's Paradox and selfish routing.",
   "type": "module",
   "scripts": {
     "dev": "vite",

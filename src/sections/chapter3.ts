@@ -13,17 +13,16 @@ export function renderChapter3(): string {
       <div class="prose-col">
         <h2 class="chapter-title">The Goldilocks Zone of Traffic</h2>
         <p class="chapter-lead">
-          Wait—does building a shortcut <em>always</em> make traffic worse? Thankfully, no!
-          Braess's Paradox only strikes when traffic sits in a sneaky middle band—not too empty,
-          not too packed.
+          Does building a shortcut <em>always</em> make traffic worse? Thankfully, no.
+          Braess's Paradox only kicks in when traffic sits in a middle band: neither too empty nor
+          too packed.
         </p>
         <p>
           Slide the <strong>Total Commuters (N)</strong> dial below (or drag directly across the
           chart) from a sleepy Sunday morning (<span class="mono">500</span> cars) to mega-city
           rush hour (<span class="mono">10,000</span> cars). Watch the city pass through three
-          completely different regimes—and toggle <strong>Coordinated Drivers (Social Optimum)</strong>
-          to reveal the hidden tax of selfishness, known in computer science as the
-          <strong>Price of Anarchy</strong>.
+          distinct regimes. Toggle <strong>+ Social Optimum</strong> to see the cost of uncoordinated
+          driving, a ratio computer scientists call the <strong>Price of Anarchy</strong>.
         </p>
       </div>
 
@@ -62,7 +61,7 @@ export function renderChapter3(): string {
             </div>
             <div class="regime-card" id="ch3-card-unused">
               <strong>III · Heavy Gridlock (N ≥ 9,000)</strong>
-              Bridges exceed 45 min on their own, so nobody touches the shortcut. Both ties match.
+              Bridges already take over 45 min on their own, so nobody touches the shortcut and both networks tie.
             </div>
           </div>
 
@@ -85,10 +84,10 @@ export function renderChapter3(): string {
 
             <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
               <div class="seg-control" role="group" aria-label="Driver coordination comparison">
-                <button type="button" class="seg-btn is-active" id="ch3-mode-nash">
+                <button type="button" class="seg-btn is-active" id="ch3-mode-nash" aria-pressed="true">
                   Selfish (Nash)
                 </button>
-                <button type="button" class="seg-btn" id="ch3-mode-opt">
+                <button type="button" class="seg-btn" id="ch3-mode-opt" aria-pressed="false">
                   + Social Optimum
                 </button>
               </div>
@@ -112,12 +111,12 @@ export function renderChapter3(): string {
       <div class="prose-col">
         <div class="prose-note">
           <strong>The 4/3 Speed Limit of Selfishness:</strong> At <span class="mono">N = 4,500</span>,
-          a benevolent dispatcher could route everyone in <strong>67.5 min</strong> (by simply keeping
+          a central dispatcher could route everyone in <strong>67.5 min</strong> (by simply keeping
           the shortcut closed), while selfish drivers trap themselves at <strong>90.0 min</strong>.
-          That ratio—<span class="mono">90 / 67.5 = 4/3 ≈ 1.333×</span>—isn't an accident. In 2002,
-          Tim Roughgarden and Éva Tardos proved that in <em>any</em> road network with linear
-          congestion, selfish routing is at worst <strong>33% slower</strong> than a god-like
-          central planner.
+          That ratio (<span class="mono">90 / 67.5 = 4/3 ≈ 1.333×</span>) is a hard ceiling. In
+          2002, Tim Roughgarden and Éva Tardos proved that in <em>any</em> road network with linear
+          congestion, selfish routing is at worst <strong>33% slower</strong> than optimal central
+          routing.
         </div>
       </div>
     </section>
@@ -182,14 +181,21 @@ export function initChapter3(): void {
     ctx.fillStyle = 'rgba(44, 82, 112, 0.08)';
     ctx.fillRect(toX(9000), padT, toX(10000) - toX(9000), plotH);
 
-    ctx.font = '700 10.5px "JetBrains Mono", monospace';
+    const compactLabels = plotW < 420;
+    ctx.font = compactLabels
+      ? '700 9.5px "JetBrains Mono", monospace'
+      : '700 10.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#2E7D62';
-    ctx.fillText('SHORTCUT HELPS', (toX(0) + toX(3000)) / 2, padT - 14);
+    ctx.fillText(compactLabels ? 'HELPS' : 'SHORTCUT HELPS', (toX(0) + toX(3000)) / 2, padT - 14);
     ctx.fillStyle = '#D94E34';
-    ctx.fillText('BRAESS PARADOX ZONE', (toX(3000) + toX(9000)) / 2, padT - 14);
-    if (plotW > 420) {
+    ctx.fillText(
+      compactLabels ? 'PARADOX ZONE' : 'BRAESS PARADOX ZONE',
+      (toX(3000) + toX(9000)) / 2,
+      padT - 14
+    );
+    if (!compactLabels) {
       ctx.fillStyle = '#2C5270';
       ctx.fillText('TIE', (toX(9000) + toX(10000)) / 2, padT - 14);
     }
@@ -300,10 +306,13 @@ export function initChapter3(): void {
     ctx.beginPath();
     ctx.moveTo(cx, yYes);
     ctx.lineTo(cx, yRef);
-    ctx.strokeStyle =
-      cur.nashWithShortcut > cur.nashNoShortcut + 0.2
-        ? 'rgba(217, 78, 52, 0.7)'
-        : 'rgba(46, 125, 98, 0.7)';
+    ctx.strokeStyle = showOptimum
+      ? cur.nashWithShortcut > cur.socialOptimum + 0.2
+        ? 'rgba(212, 140, 28, 0.8)'
+        : 'rgba(46, 125, 98, 0.7)'
+      : cur.nashWithShortcut > cur.nashNoShortcut + 0.2
+      ? 'rgba(217, 78, 52, 0.7)'
+      : 'rgba(46, 125, 98, 0.7)';
     ctx.lineWidth = 5;
     ctx.stroke();
 
@@ -400,6 +409,12 @@ export function initChapter3(): void {
     if (summaryEl) {
       if (pt.regime === 'helps') {
         summaryEl.innerHTML = `At <strong>N = ${currentN.toLocaleString()}</strong>: the shortcut <strong>saves ${Math.abs(delta).toFixed(1)} min</strong> (${pt.nashNoShortcut.toFixed(1)} → ${pt.nashWithShortcut.toFixed(1)} min).`;
+      } else if (pt.regime === 'paradox' && Math.abs(delta) < 0.05) {
+        summaryEl.innerHTML = `At <strong>N = ${currentN.toLocaleString()}</strong>: exact crossover point (<strong>${pt.nashWithShortcut.toFixed(1)} min</strong> either way). Any more traffic tips into the paradox zone.${
+          showOptimum
+            ? ` Coordinated drivers could already average <strong>${pt.socialOptimum.toFixed(1)} min</strong>.`
+            : ''
+        }`;
       } else if (pt.regime === 'paradox') {
         summaryEl.innerHTML = `At <strong>N = ${currentN.toLocaleString()}</strong>: opening the shortcut adds <strong>+${delta.toFixed(1)} min</strong> (${pt.nashNoShortcut.toFixed(1)} → ${pt.nashWithShortcut.toFixed(1)} min).${
           showOptimum
@@ -410,6 +425,12 @@ export function initChapter3(): void {
         summaryEl.innerHTML = `At <strong>N = ${currentN.toLocaleString()}</strong>: both narrow bridges already exceed 45 min, so <strong>0 drivers</strong> use the shortcut (${pt.nashWithShortcut.toFixed(1)} min tie).`;
       }
     }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-ch3-jump]').forEach((btn) => {
+      const isMatch = Number(btn.dataset.ch3Jump) === currentN;
+      btn.classList.toggle('is-ink', isMatch);
+      btn.classList.toggle('is-subtle', !isMatch);
+    });
 
     drawChart();
   };
@@ -422,14 +443,18 @@ export function initChapter3(): void {
   modeNashBtn?.addEventListener('click', () => {
     showOptimum = false;
     modeNashBtn.classList.add('is-active');
+    modeNashBtn.setAttribute('aria-pressed', 'true');
     modeOptBtn?.classList.remove('is-active');
+    modeOptBtn?.setAttribute('aria-pressed', 'false');
     updateAll();
   });
 
   modeOptBtn?.addEventListener('click', () => {
     showOptimum = true;
     modeOptBtn.classList.add('is-active');
+    modeOptBtn.setAttribute('aria-pressed', 'true');
     modeNashBtn?.classList.remove('is-active');
+    modeNashBtn?.setAttribute('aria-pressed', 'false');
     updateAll();
   });
 
@@ -445,13 +470,14 @@ export function initChapter3(): void {
     const rect = canvasEl.getBoundingClientRect();
     const padL = 54;
     const padR = 22;
-    const frac = Math.min(1, Math.max(0, (ev.clientX - rect.left - padL) / (rect.width - padL - padR)));
+    const frac = Math.min(1, Math.max(0, (ev.clientX - rect.left - padL) / Math.max(1, rect.width - padL - padR)));
     const snapped = Math.round((frac * 10000) / 100) * 100;
     currentN = Math.min(10000, Math.max(500, snapped));
     updateAll();
   };
 
   canvasEl.style.cursor = 'ew-resize';
+  canvasEl.style.touchAction = 'pan-y';
   canvasEl.addEventListener('pointerdown', (ev) => {
     dragging = true;
     canvasEl.setPointerCapture(ev.pointerId);
@@ -463,7 +489,13 @@ export function initChapter3(): void {
   canvasEl.addEventListener('pointerup', () => {
     dragging = false;
   });
+  canvasEl.addEventListener('pointercancel', () => {
+    dragging = false;
+  });
 
-  window.addEventListener('resize', () => drawChart());
+  const resizeObserver = new ResizeObserver(() => drawChart());
+  if (canvasEl.parentElement) {
+    resizeObserver.observe(canvasEl.parentElement);
+  }
   updateAll();
 }
