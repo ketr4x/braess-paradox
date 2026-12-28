@@ -1,41 +1,35 @@
-# The Road That Makes Traffic Worse: Braess's Paradox
+# The Road That Makes Traffic Worse
 
-![The Road That Makes Traffic Worse preview](./thumbnail.png)
+![Preview](./thumbnail.png)
 
-An interactive explorable essay on **Braess's Paradox**: how opening a brand-new, zero-minute express shortcut can make *every single commuter's* drive 15 minutes slower, and why closing roads (or snipping a tensioned spring's center string) can speed up the whole system.
+Interactive explainer on Braess's Paradox: how adding a zero-minute shortcut to a road network can make everyone's commute longer, and why closing a road (or cutting a string in a spring network) can speed things up.
 
-Built with Vite, TypeScript, and Canvas 2D, with no external charting libraries.
+Everything runs client-side with TypeScript and Canvas 2D.
 
-## What's Inside
+## Sections
 
-- **Opening Experiment:** 4,000 commuters drive from `HOME` to `WORK` in 65.0 min. Flip one switch to open the 0-minute express shortcut and watch the average commute climb to **80.0 min**.
-- **Chapter 1 (How Selfish Drivers Find Balance):** Drag the route split slider, inspect any road's delay equation (`T / 100` vs. `45 min`), or turn on *Let Drivers Decide* to watch selfish commuters settle into a 2,000 / 2,000 Nash Equilibrium.
-- **Chapter 2 (Build the 0-Minute Superhighway):** Watch early switchers enjoy a ~45-minute shortcut before pulling the whole town onto both narrow bridges, tracked on a live commute sparkline. Includes a **"Try Switching Back!"** solo-driver test showing why no individual can leave the 80-min equilibrium (switching alone pushes your own drive to 85 min).
-- **Chapter 3 (The Goldilocks Zone of Traffic):** Interactive phase diagram from `N = 500` to `10,000` commuters comparing Light Traffic (shortcut helps), the Paradox Zone (shortcut hurts, peaking at `N = 4,500` with the Roughgarden and Tardos `4/3` Price of Anarchy bound), and Heavy Gridlock (tie), plus a **Selfish (Nash) vs. Social Optimum** toggle.
-- **Chapter 4 (Demolish a Road to Fix the City + Mechanical Analog):**
-  - *Seoul's Cheonggyecheon (2003):* Close the elevated overpass to drop city commute time from 82 min to 65 min.
-  - *NYC's 42nd Street (1990):* Close both crosstown cuts on a 6-node Midtown grid to bring commutes from 81 min down to 64 min.
-  - *Smart Congestion Toll:* Keep the shortcut open and set a Pigouvian toll so selfish drivers self-organize to 65 min or faster (hitting the 64.7 min social optimum at a 22.5-min toll).
-  - *Springs & Strings:* 2D spring-mass simulation of Cohen & Horowitz (1991). Snip the taut center string and watch the 10 kg weight physically rise **+40 cm higher**.
-- **Chapter 5 (Free Transit Sandbox):** Toggle any road open or closed, tune commuter count, shortcut travel time, and congestion toll, pause or step traffic, and compare live Nash vs. Social Optimum routing.
+- **Opening demo:** 4,000 commuters traveling from `HOME` to `WORK` in 65.0 min. Open the express shortcut and watch the average commute jump to 80.0 min.
+- **1. Selfish routing:** Adjust the route split manually, inspect road latency formulas (`T / 100` vs. `45 min`), or let drivers pick their own shortest route until they settle at a 2,000 / 2,000 Nash equilibrium.
+- **2. The 0-minute shortcut:** Open the bridge and watch commuters shift onto both narrow roads on a live sparkline. Includes a solo-driver test showing why switching back alone makes your own trip worse (85 min vs. 80 min).
+- **3. Traffic volume phase diagram:** Sweep commuter count from `N = 500` to `10,000` to see where the shortcut helps, where it hurts (peaking at the `4/3` Price of Anarchy bound), and where traffic saturates. Toggle Nash vs. Social Optimum.
+- **4. City puzzles & spring-string analog:** Three road-fixing puzzles (Seoul's Cheonggyecheon overpass, NYC's 42nd Street grid, and a Pigouvian congestion toll) plus a 2D physics simulation of Cohen & Horowitz's spring-and-string paradox.
+- **5. Sandbox:** Toggle any road open or closed, tweak traffic volume, shortcut time, and toll, and compare Nash routing against the social optimum.
 
-## Running Locally
+## Running locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Static Production Build
+Build static files into `dist/`:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-Outputs a self-contained static bundle to `dist/` with relative asset paths (`base: './'`), ready for GitHub Pages, Vercel, or Netlify.
-
-## Credits & Further Reading
+## References
 
 - Dietrich Braess (1968), *"Über ein Paradoxon aus der Verkehrsplanung"*, Unternehmensforschung 12, 258-268.
 - Joel E. Cohen & Paul Horowitz (1991), *"Paradoxical behaviour of mechanical and electrical networks"*, Nature 352, 699-701.
