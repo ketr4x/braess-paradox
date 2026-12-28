@@ -104,7 +104,7 @@ export function renderChapter1(): string {
           </div>
 
           <div class="plate-footer-bar">
-            <span id="ch1-status-text">
+            <span id="ch1-status-text" aria-live="polite">
               North is crowded (<strong>77 min</strong>) while South zips by (<strong>53 min</strong>). Flip "Let Drivers Decide" to watch commuters switch!
             </span>
             <span class="mono" style="font-size: 12px;" id="ch1-eq-tag">UNBALANCED</span>

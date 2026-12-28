@@ -54,6 +54,8 @@
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
+  scroll-behavior: smooth;
+  padding: 2px 0;
 }
 
 .rail-nav::-webkit-scrollbar {
@@ -104,7 +106,7 @@
 }
 
 main {
-  padding-bottom: 96px;
+  padding-bottom: 0;
 }
 
 .prose-col {
@@ -340,6 +342,7 @@ main {
   border: 1px solid var(--border);
   border-radius: 6px;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   color: var(--ink-muted);
 }
@@ -387,7 +390,7 @@ main {
   display: block;
   width: 100%;
   height: 100%;
-  cursor: pointer;
+  cursor: default;
 }
 
 .plate-controls {
@@ -434,6 +437,14 @@ main {
 .mech-btn:hover {
   transform: translateY(-1px);
   background: #fff;
+}
+
+.mech-btn:hover .ui-icon-arrow {
+  transform: translateX(3px);
+}
+
+.mech-btn .ui-icon-arrow {
+  transition: transform 160ms ease;
 }
 
 .mech-btn:active {
@@ -554,9 +565,10 @@ main {
 
 .slider-label-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: 4px 12px;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink);
@@ -564,9 +576,11 @@ main {
 
 .slider-value {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
   font-weight: 700;
   color: var(--slate-blue);
+  white-space: nowrap;
 }
 
 input[type="range"].transit-slider {
@@ -654,6 +668,13 @@ input[type="range"].transit-slider::-moz-range-thumb {
 .hero-plate-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.85fr);
+  align-items: stretch;
+}
+
+.hero-plate-grid .plate-canvas-stage {
+  min-height: 312px;
+  height: 100%;
+  border-bottom: none;
 }
 
 .hero-side-panel {
@@ -683,6 +704,7 @@ input[type="range"].transit-slider::-moz-range-thumb {
 
 .clock-readout {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: clamp(2.1rem, 3.8vw, 2.9rem);
   font-weight: 700;
   line-height: 1;
@@ -790,6 +812,7 @@ input[type="range"].transit-slider::-moz-range-thumb {
   border-left: 3px solid var(--sage);
   border-radius: 6px;
   padding: 12px 14px;
+  min-height: 114px;
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--ink);
@@ -833,15 +856,54 @@ input[type="range"].transit-slider::-moz-range-thumb {
 }
 
 .phase-chart-wrap {
-  padding: 18px 18px 12px;
+  padding: 14px 18px 12px;
   background: var(--paper-elevated);
   border-bottom: 1px solid var(--border);
+}
+
+.phase-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(212, 203, 184, 0.55);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.phase-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.phase-legend-item.is-hidden {
+  display: none;
+}
+
+.phase-swatch {
+  width: 20px;
+  height: 0;
+  border-top: 2.5px solid var(--terracotta);
+  flex-shrink: 0;
+}
+
+.phase-swatch.is-dashed {
+  border-top-style: dashed;
+  border-top-color: var(--slate-blue);
+}
+
+.phase-swatch.is-sage {
+  border-top-color: var(--sage);
 }
 
 .phase-chart-wrap canvas {
   display: block;
   width: 100%;
-  height: 310px;
+  height: 300px;
 }
 
 .regime-cards {
@@ -852,6 +914,9 @@ input[type="range"].transit-slider::-moz-range-thumb {
 }
 
 .regime-card {
+  display: block;
+  width: 100%;
+  text-align: left;
   padding: 11px 13px;
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -859,7 +924,18 @@ input[type="range"].transit-slider::-moz-range-thumb {
   font-size: 13px;
   line-height: 1.45;
   color: var(--ink-muted);
-  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+
+.regime-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px -4px rgba(29, 35, 39, 0.16);
+}
+
+.regime-card:active {
+  transform: translateY(0);
 }
 
 .regime-card strong {
@@ -962,6 +1038,65 @@ input[type="range"].transit-slider::-moz-range-thumb {
   font-size: 14px;
   color: var(--ink-muted);
   margin: 0;
+}
+
+.puzzle-road-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  background: rgba(245, 240, 230, 0.72);
+  border-bottom: 1px solid var(--border);
+}
+
+.puzzle-road-bar-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-right: 4px;
+}
+
+.puzzle-road-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--paper-elevated);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.puzzle-road-chip:hover {
+  border-color: var(--ink);
+}
+
+.puzzle-road-chip.is-closed {
+  background: var(--blueprint-deep);
+  color: var(--ink-faint);
+  border-style: dashed;
+  text-decoration: line-through;
+}
+
+.puzzle-road-chip .chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sage);
+  flex-shrink: 0;
+}
+
+.puzzle-road-chip.is-closed .chip-dot {
+  background: var(--border-strong);
 }
 
 .transit-stamp {
@@ -1108,6 +1243,7 @@ input[type="range"].transit-slider::-moz-range-thumb {
 
 .metric-card-value {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--ink);
@@ -1148,15 +1284,47 @@ input[type="range"].transit-slider::-moz-range-thumb {
 .site-footer {
   max-width: var(--prose-width);
   margin: 48px auto 0;
-  padding: 20px 22px 0;
+  padding: 20px 22px 72px;
   border-top: 1px solid var(--border);
   font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--ink-faint);
+  font-size: 12.5px;
+  color: var(--ink-muted);
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.footer-site-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+
+.footer-site-link:hover {
+  color: var(--terracotta);
+  text-decoration-color: var(--terracotta);
+}
+
+.footer-top-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-muted);
+  text-decoration: none;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 5px;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.footer-top-link:hover {
+  background: var(--blueprint);
+  color: var(--ink);
 }
 
 @media (max-width: 860px) {
@@ -1166,6 +1334,11 @@ input[type="range"].transit-slider::-moz-range-thumb {
   .spring-grid,
   .sandbox-grid {
     grid-template-columns: 1fr;
+  }
+
+  .hero-plate-grid .plate-canvas-stage,
+  .ch2-layout .plate-canvas-stage {
+    border-bottom: 1px solid var(--border);
   }
 
   .hero-side-panel,
@@ -1179,6 +1352,10 @@ input[type="range"].transit-slider::-moz-range-thumb {
   .regime-cards {
     grid-template-columns: 1fr;
   }
+
+  .transit-stamp:not(.is-visible) {
+    display: none;
+  }
 }
 
 @media (max-width: 600px) {
@@ -1188,10 +1365,38 @@ input[type="range"].transit-slider::-moz-range-thumb {
 
   .top-rail-inner {
     padding: 0 12px;
+    gap: 10px;
   }
 
   .rail-brand-text {
     display: none;
+  }
+
+  .rail-nav {
+    mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
+    padding-right: 16px;
+  }
+
+  .hero-section {
+    padding: 22px 0 16px;
+  }
+
+  .hero-header {
+    margin-bottom: 16px;
+    gap: 12px;
+    padding: 0 14px;
+  }
+
+  .hero-kicker {
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  .hero-plate-grid .plate-canvas-stage {
+    min-height: 252px;
+    height: 252px;
   }
 
   .plate-col {
@@ -1208,7 +1413,8 @@ input[type="range"].transit-slider::-moz-range-thumb {
 
   .plate-header,
   .plate-controls,
-  .plate-footer-bar {
+  .plate-footer-bar,
+  .puzzle-road-bar {
     padding-left: 14px;
     padding-right: 14px;
   }

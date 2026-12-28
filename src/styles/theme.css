@@ -44,12 +44,40 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 64px;
   background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
+}
+
+::selection {
+  background-color: var(--terracotta-soft);
+  color: var(--ink);
+}
+
+.skip-link {
+  position: fixed;
+  top: -60px;
+  left: 16px;
+  z-index: 120;
+  padding: 9px 14px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-switch);
+  transition: top 140ms ease;
+}
+
+.skip-link:focus {
+  top: 12px;
+  color: var(--paper);
 }
 
 body {
@@ -116,6 +144,12 @@ a:hover {
 
 button, input {
   font-family: inherit;
+}
+
+.ui-icon {
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
 }
 
 button:focus-visible,

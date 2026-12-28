@@ -1,3 +1,5 @@
+import { iconArrowUp } from './icons';
+
 export interface ChapterNavItem {
   id: string;
   num: string;
@@ -23,13 +25,14 @@ export function renderTopRail(): string {
   ).join('');
 
   return `
-    <header class="top-rail" aria-label="Chapter navigation">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <header class="top-rail">
       <div class="top-rail-inner">
         <a class="rail-brand" href="#hero">
           <span class="rail-badge" aria-hidden="true">B</span>
           <span class="rail-brand-text">Braess's Paradox</span>
         </a>
-        <nav class="rail-nav">${links}</nav>
+        <nav class="rail-nav" aria-label="Chapter navigation">${links}</nav>
       </div>
       <div class="rail-progress-track" aria-hidden="true">
         <div class="rail-progress-bar" id="rail-progress-bar"></div>
@@ -40,10 +43,12 @@ export function renderTopRail(): string {
 
 export function initTopRailScrollSpy(): void {
   const bar = document.getElementById('rail-progress-bar');
+  const nav = document.querySelector<HTMLElement>('.rail-nav');
   const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-rail-target]'));
   const sections = CHAPTER_ITEMS.map((item) => document.getElementById(item.id)).filter(
     (el): el is HTMLElement => el !== null
   );
+  let lastActiveId = '';
 
   const update = () => {
     const scrollTop = window.scrollY;
@@ -66,9 +71,34 @@ export function initTopRailScrollSpy(): void {
       if (isCurrent) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     }
+
+    if (nav && currentId !== lastActiveId) {
+      lastActiveId = currentId;
+      const activeLink = links.find((l) => l.dataset.railTarget === currentId);
+      if (activeLink && nav.scrollWidth > nav.clientWidth + 4) {
+        const targetLeft =
+          activeLink.offsetLeft - nav.clientWidth / 2 + activeLink.clientWidth / 2;
+        nav.scrollTo({
+          left: Math.max(0, Math.min(nav.scrollWidth - nav.clientWidth, targetLeft)),
+          behavior: 'smooth',
+        });
+      }
+    }
   };
 
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update, { passive: true });
   update();
+}
+
+export function renderFooter(): string {
+  return `
+    <footer class="site-footer">
+      <span>
+        Made by
+        <a class="footer-site-link" href="https://ketrax.ovh" target="_blank" rel="noopener noreferrer">ketrax.ovh</a>
+      </span>
+      <a class="footer-top-link" href="#hero">${iconArrowUp}<span>Back to top</span></a>
+    </footer>
+  `;
 }

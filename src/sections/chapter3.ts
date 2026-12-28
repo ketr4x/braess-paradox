@@ -47,22 +47,36 @@ export function renderChapter3(): string {
           </div>
 
           <div class="phase-chart-wrap">
+            <div class="phase-legend" aria-label="Chart legend">
+              <span class="phase-legend-item">
+                <span class="phase-swatch" aria-hidden="true"></span>
+                With Shortcut (Selfish Nash)
+              </span>
+              <span class="phase-legend-item">
+                <span class="phase-swatch is-dashed" aria-hidden="true"></span>
+                Without Shortcut (Baseline)
+              </span>
+              <span class="phase-legend-item is-hidden" id="ch3-legend-opt">
+                <span class="phase-swatch is-sage" aria-hidden="true"></span>
+                Coordinated Drivers (Social Optimum)
+              </span>
+            </div>
             <canvas id="ch3-chart" aria-label="Phase diagram comparing commute time with and without the shortcut across commuter counts"></canvas>
           </div>
 
           <div class="regime-cards">
-            <div class="regime-card" id="ch3-card-helps">
+            <button type="button" class="regime-card" id="ch3-card-helps" data-regime-jump="1500">
               <strong>I · Light Traffic (N &lt; 3,000)</strong>
               Both bridges stay breezy, so the shortcut genuinely saves everyone time.
-            </div>
-            <div class="regime-card is-current-terracotta" id="ch3-card-paradox">
+            </button>
+            <button type="button" class="regime-card is-current-terracotta" id="ch3-card-paradox" data-regime-jump="4500">
               <strong>II · Paradox Zone (3,000–9,000)</strong>
               The shortcut jams both narrow bridges. Worst penalty hits at N = 4,500 (+22.5 min!).
-            </div>
-            <div class="regime-card" id="ch3-card-unused">
+            </button>
+            <button type="button" class="regime-card" id="ch3-card-unused" data-regime-jump="9500">
               <strong>III · Heavy Gridlock (N ≥ 9,000)</strong>
               Bridges already take over 45 min on their own, so nobody touches the shortcut and both networks tie.
-            </div>
+            </button>
           </div>
 
           <div class="plate-controls">
@@ -95,7 +109,7 @@ export function renderChapter3(): string {
           </div>
 
           <div class="plate-footer-bar">
-            <span id="ch3-summary">
+            <span id="ch3-summary" aria-live="polite">
               At <strong>N = 4,000</strong>: opening the shortcut adds <strong>+15.0 min</strong> (65.0 → 80.0 min).
             </span>
             <div style="display: flex; flex-wrap: wrap; gap: 6px;">
@@ -137,6 +151,7 @@ export function initChapter3(): void {
   const cardHelps = document.getElementById('ch3-card-helps');
   const cardParadox = document.getElementById('ch3-card-paradox');
   const cardUnused = document.getElementById('ch3-card-unused');
+  const legendOpt = document.getElementById('ch3-legend-opt');
 
   if (!canvasEl || !slider) return;
 
@@ -148,8 +163,8 @@ export function initChapter3(): void {
     if (!ctx) return;
 
     const rect = canvasEl.getBoundingClientRect();
-    const w = Math.max(300, Math.floor(rect.width || 880));
-    const h = 310;
+    const w = Math.max(280, Math.floor(rect.width || 880));
+    const h = 300;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (canvasEl.width !== Math.floor(w * dpr) || canvasEl.height !== Math.floor(h * dpr)) {
       canvasEl.width = Math.floor(w * dpr);
@@ -160,9 +175,9 @@ export function initChapter3(): void {
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, w, h);
 
-    const padL = 54;
-    const padR = 22;
-    const padT = 34;
+    const padL = w < 440 ? 44 : 54;
+    const padR = w < 440 ? 14 : 22;
+    const padT = 28;
     const padB = 42;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
@@ -183,22 +198,20 @@ export function initChapter3(): void {
 
     const compactLabels = plotW < 420;
     ctx.font = compactLabels
-      ? '700 9.5px "JetBrains Mono", monospace'
+      ? '700 9px "JetBrains Mono", monospace'
       : '700 10.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#2E7D62';
-    ctx.fillText(compactLabels ? 'HELPS' : 'SHORTCUT HELPS', (toX(0) + toX(3000)) / 2, padT - 14);
+    ctx.fillText(compactLabels ? 'HELPS' : 'SHORTCUT HELPS', (toX(0) + toX(3000)) / 2, padT - 13);
     ctx.fillStyle = '#D94E34';
     ctx.fillText(
       compactLabels ? 'PARADOX ZONE' : 'BRAESS PARADOX ZONE',
       (toX(3000) + toX(9000)) / 2,
-      padT - 14
+      padT - 13
     );
-    if (!compactLabels) {
-      ctx.fillStyle = '#2C5270';
-      ctx.fillText('TIE', (toX(9000) + toX(10000)) / 2, padT - 14);
-    }
+    ctx.fillStyle = '#2C5270';
+    ctx.fillText('TIE', (toX(9000) + toX(10000)) / 2, padT - 13);
 
     ctx.strokeStyle = 'rgba(29, 35, 39, 0.1)';
     ctx.lineWidth = 1;
@@ -330,42 +343,13 @@ export function initChapter3(): void {
     if (showOptimum) drawDot(toY(cur.socialOptimum), '#2E7D62');
     drawDot(yYes, '#D94E34');
 
-    const lx = padL + 12;
-    const ly = padT + 14;
-    const legendItems: Array<{ color: string; dashed?: boolean; label: string }> = [
-      { color: '#D94E34', label: 'With Shortcut (Selfish Nash)' },
-      { color: '#2C5270', dashed: true, label: 'Without Shortcut (Baseline)' },
-    ];
-    if (showOptimum) {
-      legendItems.push({ color: '#2E7D62', label: 'Coordinated Drivers (Social Optimum)' });
-    }
-
-    const boxH = legendItems.length * 18 + 12;
-    const boxW = showOptimum ? 248 : 216;
-    ctx.fillStyle = 'rgba(250, 247, 240, 0.92)';
-    ctx.strokeStyle = '#D4CBB8';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(lx - 8, ly - 9, boxW, boxH, 6);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
+    const peakX = toX(4500);
+    const peakY = toY(90);
+    ctx.font = '700 9.5px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#B83921';
     ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    legendItems.forEach((item, i) => {
-      const y = ly + i * 18 + 5;
-      ctx.beginPath();
-      ctx.moveTo(lx, y);
-      ctx.lineTo(lx + 18, y);
-      ctx.strokeStyle = item.color;
-      ctx.lineWidth = 2.5;
-      if (item.dashed) ctx.setLineDash([4, 3]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#1D2327';
-      ctx.fillText(item.label, lx + 24, y + 0.5);
-    });
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('4/3 PEAK', peakX + 5, peakY - 6);
 
     ctx.restore();
   };
@@ -373,6 +357,7 @@ export function initChapter3(): void {
   const updateAll = () => {
     const pt = evaluateClassicPhase(currentN);
     slider.value = String(currentN);
+    legendOpt?.classList.toggle('is-hidden', !showOptimum);
 
     if (nValEl) nValEl.textContent = `${currentN.toLocaleString()} cars`;
     if (noPill) noPill.innerHTML = `No Shortcut: <strong>${pt.nashNoShortcut.toFixed(1)} min</strong>`;
@@ -465,11 +450,18 @@ export function initChapter3(): void {
     });
   });
 
+  document.querySelectorAll<HTMLButtonElement>('[data-regime-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentN = Number(btn.dataset.regimeJump);
+      updateAll();
+    });
+  });
+
   let dragging = false;
   const scrubFromPointer = (ev: PointerEvent) => {
     const rect = canvasEl.getBoundingClientRect();
-    const padL = 54;
-    const padR = 22;
+    const padL = rect.width < 440 ? 44 : 54;
+    const padR = rect.width < 440 ? 14 : 22;
     const frac = Math.min(1, Math.max(0, (ev.clientX - rect.left - padL) / Math.max(1, rect.width - padL - padR)));
     const snapped = Math.round((frac * 10000) / 100) * 100;
     currentN = Math.min(10000, Math.max(500, snapped));

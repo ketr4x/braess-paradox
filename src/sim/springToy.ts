@@ -25,6 +25,7 @@ export class SpringParadoxToy {
   private rafId: number | null = null;
   private lastTime = 0;
   private isVisible = true;
+  private prefersReducedMotion = false;
   private observer: IntersectionObserver | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private onStateChange?: (state: { isCut: boolean; weightCm: number; riseCm: number }) => void;
@@ -38,6 +39,7 @@ export class SpringParadoxToy {
     if (!ctx) throw new Error('2D context unavailable');
     this.ctx = ctx;
     this.onStateChange = onStateChange;
+    this.prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     this.resize();
     this.bindEvents();
@@ -52,22 +54,42 @@ export class SpringParadoxToy {
   public snip(): void {
     if (this.isCut) return;
     this.isCut = true;
-    this.snipFlash = 1;
-
-    this.vA = -190;
-    this.vB = 80;
-    this.vW = -120;
-    this.emitState();
+    this.snipFlash = this.prefersReducedMotion ? 0 : 1;
+    if (this.prefersReducedMotion) {
+      this.yA = this.L0 + this.loadFull * 0.5;
+      this.yB = this.Lsafe;
+      this.yW = this.yA + this.Lsafe;
+      this.vA = 0;
+      this.vB = 0;
+      this.vW = 0;
+      this.snipGap = 1;
+      this.draw();
+    } else {
+      this.vA = -190;
+      this.vB = 80;
+      this.vW = -120;
+    }
+    this.emitState(true);
   }
 
   public reset(): void {
     this.isCut = false;
     this.snipFlash = 0;
     this.snipGap = 0;
-    this.vA = 90;
-    this.vB = -30;
-    this.vW = 140;
-    this.emitState();
+    if (this.prefersReducedMotion) {
+      this.yA = this.L0 + this.loadFull;
+      this.yB = this.yA + this.Lc;
+      this.yW = this.yB + this.L0 + this.loadFull;
+      this.vA = 0;
+      this.vB = 0;
+      this.vW = 0;
+      this.draw();
+    } else {
+      this.vA = 90;
+      this.vB = -30;
+      this.vW = 140;
+    }
+    this.emitState(true);
   }
 
   public toggle(): void {
@@ -262,10 +284,14 @@ export class SpringParadoxToy {
     ctx.lineTo(rulerX, this.height - 16);
     ctx.stroke();
 
-    ctx.font = '500 10px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#525C65';
+    ctx.font = '600 9.5px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#7E878E';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
+    ctx.fillText('cm', rulerX - 10, topY - 12);
+
+    ctx.font = '500 10px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#525C65';
     for (let cm = 0; cm <= 260; cm += 20) {
       const y = cmToPx(cm);
       if (y > this.height - 14) break;
@@ -305,7 +331,8 @@ export class SpringParadoxToy {
     ctx.font = '600 9.5px "JetBrains Mono", monospace';
     ctx.fillStyle = '#B8442F';
     ctx.textAlign = 'right';
-    ctx.fillText('BEFORE: 246 cm', this.width - 16, basePx - 7);
+    ctx.textBaseline = 'top';
+    ctx.fillText('BEFORE: 246 cm', this.width - 14, basePx + 5);
     ctx.restore();
 
     const pAy = cmToPx(this.yA);
@@ -359,14 +386,26 @@ export class SpringParadoxToy {
       ctx.strokeStyle = '#D94E34';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.roundRect(midX - 38, midY - 24, 76, 18, 4);
+      ctx.roundRect(midX - 42, midY - 25, 84, 19, 4);
       ctx.fill();
       ctx.stroke();
+
+      ctx.strokeStyle = '#B83921';
+      ctx.lineWidth = 1.3;
+      const sx = midX - 32;
+      const sy = midY - 15.5;
+      ctx.beginPath();
+      ctx.moveTo(sx - 3, sy - 3);
+      ctx.lineTo(sx + 3, sy + 3);
+      ctx.moveTo(sx - 3, sy + 3);
+      ctx.lineTo(sx + 3, sy - 3);
+      ctx.stroke();
+
       ctx.font = '700 9.5px "JetBrains Mono", monospace';
       ctx.fillStyle = '#B83921';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('✂ SNIP ME', midX, midY - 15);
+      ctx.fillText('SNIP ME', midX + 5, midY - 15);
       ctx.restore();
     } else {
       const dxEnd = 8 + this.snipGap * 10;
@@ -442,13 +481,13 @@ export class SpringParadoxToy {
     ctx.restore();
 
     if (this.isCut && this.yW < 236) {
-      const arrowX = Math.min(this.width - 74, cx + 68);
+      const arrowX = Math.min(this.width - 78, cx + 62);
       ctx.save();
       ctx.strokeStyle = '#2E7D62';
       ctx.fillStyle = '#2E7D62';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(arrowX, basePx);
+      ctx.moveTo(arrowX, basePx - 2);
       ctx.lineTo(arrowX, pWy + 4);
       ctx.stroke();
 
@@ -462,7 +501,8 @@ export class SpringParadoxToy {
       const rise = Math.round(246 - this.yW);
       ctx.font = '700 11px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
-      ctx.fillText(`↑ +${rise} cm`, arrowX + 8, (basePx + pWy) / 2);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`+${rise} cm`, arrowX + 9, (basePx + pWy) / 2);
       ctx.restore();
     }
 

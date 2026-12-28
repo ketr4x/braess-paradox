@@ -1,6 +1,6 @@
 import './styles/theme.css';
 import './styles/layout.css';
-import { initTopRailScrollSpy, renderTopRail } from './ui/chrome';
+import { initTopRailScrollSpy, renderFooter, renderTopRail } from './ui/chrome';
 import { initHero, renderHero } from './sections/hero';
 import { initChapter1, renderChapter1 } from './sections/chapter1';
 import { initChapter2, renderChapter2 } from './sections/chapter2';
@@ -13,7 +13,7 @@ const app = document.getElementById('app');
 if (app) {
   app.innerHTML = `
     ${renderTopRail()}
-    <main>
+    <main id="main-content" tabindex="-1">
       ${renderHero()}
       ${renderChapter1()}
       ${renderChapter2()}
@@ -21,6 +21,7 @@ if (app) {
       ${renderChapter4()}
       ${renderChapter5()}
     </main>
+    ${renderFooter()}
   `;
 
   initTopRailScrollSpy();

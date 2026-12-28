@@ -9,6 +9,7 @@ import {
 export interface CanvasOptions {
   height?: number;
   interactive?: boolean;
+  isEdgeInteractive?: (edge: RoadEdge) => boolean;
   showFormulas?: boolean;
   showFlowCounts?: boolean;
   compact?: boolean;
@@ -169,7 +170,7 @@ export class TransitNetworkCanvas {
     const rect = this.canvas.parentElement?.getBoundingClientRect();
     const w = Math.max(260, Math.floor(rect?.width ?? 640));
     const measuredH = rect?.height ? Math.floor(rect.height) : 0;
-    const h = Math.max(this.options.height ?? 340, measuredH);
+    const h = measuredH >= 180 ? measuredH : (this.options.height ?? 340);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (w === this.width && h === this.height && dpr === this.dpr) return;
     this.width = w;
@@ -183,10 +184,21 @@ export class TransitNetworkCanvas {
     return this.width < 480;
   }
 
+  private isDenseMobile(): boolean {
+    return this.isNarrow() && this.network.nodes.length > 4;
+  }
+
+  private isEdgeActive(edge: RoadEdge): boolean {
+    if (this.options.interactive === false) return false;
+    if (this.options.isEdgeInteractive) return this.options.isEdgeInteractive(edge);
+    return Boolean(this.options.onEdgeClick || this.options.onEdgeHover);
+  }
+
   private nodePos(node: RoadNode): Point {
     const narrow = this.isNarrow();
-    const padX = narrow ? 36 : this.options.compact ? 48 : 66;
-    const padY = narrow ? 34 : this.options.compact ? 42 : 48;
+    const dense = this.isDenseMobile();
+    const padX = dense ? 26 : narrow ? 36 : this.options.compact ? 48 : 66;
+    const padY = dense ? 36 : narrow ? 34 : this.options.compact ? 42 : 48;
     return {
       x: padX + node.x * (this.width - padX * 2),
       y: padY + node.y * (this.height - padY * 2),
@@ -307,7 +319,8 @@ export class TransitNetworkCanvas {
 
     if (this.options.interactive !== false) {
       this.canvas.addEventListener('pointermove', (ev) => {
-        const edge = this.hitTestEdge(ev);
+        const hit = this.hitTestEdge(ev);
+        const edge = hit && this.isEdgeActive(hit) ? hit : null;
         const nextId = edge?.id ?? null;
         if (nextId !== this.hoveredEdgeId) {
           this.hoveredEdgeId = nextId;
@@ -317,6 +330,7 @@ export class TransitNetworkCanvas {
       });
 
       this.canvas.addEventListener('pointerleave', () => {
+        this.canvas.style.cursor = 'default';
         if (this.hoveredEdgeId !== null) {
           this.hoveredEdgeId = null;
           this.options.onEdgeHover?.(null);
@@ -324,9 +338,9 @@ export class TransitNetworkCanvas {
       });
 
       this.canvas.addEventListener('click', (ev) => {
-        const edge = this.hitTestEdge(ev);
-        if (edge) {
-          this.options.onEdgeClick?.(edge);
+        const hit = this.hitTestEdge(ev);
+        if (hit && this.isEdgeActive(hit)) {
+          this.options.onEdgeClick?.(hit);
         }
       });
     }
@@ -706,31 +720,50 @@ export class TransitNetworkCanvas {
           : edge.formulaLabel
         : edge.formulaLabel;
 
+    const narrow = this.isNarrow();
+    const dense = this.isDenseMobile();
+
+    const formatFlow = (raw: number): string => {
+      const rounded = Math.round(raw);
+      if (dense && rounded >= 1000) {
+        const k = rounded / 1000;
+        return Number.isInteger(k) ? `${k}k` : `${k.toFixed(1)}k`;
+      }
+      return rounded.toLocaleString();
+    };
+
     let line2 = '';
     if (hasToll && this.options.showFlowCounts) {
-      line2 = `${Math.round(state?.flow ?? 0).toLocaleString()} cars`;
+      line2 = `${formatFlow(state?.flow ?? 0)} cars`;
     } else if (hasToll && this.options.showFormulas) {
       line2 = 'Tolled Link';
     } else if (this.options.showFlowCounts && this.options.showFormulas) {
-      const carsText = Math.round(state?.flow ?? 0).toLocaleString();
-      line2 = `${edge.formulaLabel} · ${carsText}`;
+      const carsText = formatFlow(state?.flow ?? 0);
+      line2 = dense ? `${carsText} cars` : `${edge.formulaLabel} · ${carsText}`;
     } else if (this.options.showFlowCounts) {
-      line2 = `${Math.round(state?.flow ?? 0).toLocaleString()} cars`;
+      line2 = `${formatFlow(state?.flow ?? 0)} cars`;
     } else if (this.options.showFormulas) {
       line2 = cleanFormula;
     }
 
-    const narrow = this.isNarrow();
-    const f1 = narrow ? '700 10px "JetBrains Mono", monospace' : '700 11.5px "JetBrains Mono", monospace';
-    const f2 = narrow ? '500 9px "JetBrains Mono", monospace' : '500 10px "JetBrains Mono", monospace';
+    const f1 = dense
+      ? '700 9.5px "JetBrains Mono", monospace'
+      : narrow
+      ? '700 10px "JetBrains Mono", monospace'
+      : '700 11.5px "JetBrains Mono", monospace';
+    const f2 = dense
+      ? '500 8.5px "JetBrains Mono", monospace'
+      : narrow
+      ? '500 9px "JetBrains Mono", monospace'
+      : '500 10px "JetBrains Mono", monospace';
     ctx.font = f1;
     const w1 = ctx.measureText(line1).width;
     ctx.font = f2;
     const w2 = showSub ? ctx.measureText(line2).width : 0;
 
-    const padX = narrow ? 6 : 8;
+    const padX = dense ? 5 : narrow ? 6 : 8;
     const boxW = Math.max(w1, w2) + padX * 2;
-    const boxH = showSub ? (narrow ? 30 : 34) : 22;
+    const boxH = showSub ? (dense ? 27 : narrow ? 30 : 34) : 22;
 
     bx = Math.max(boxW / 2 + 6, Math.min(this.width - boxW / 2 - 6, bx));
     by = Math.max(boxH / 2 + 6, Math.min(this.height - boxH / 2 - 6, by));
@@ -774,13 +807,18 @@ export class TransitNetworkCanvas {
   private drawNode(ctx: CanvasRenderingContext2D, node: RoadNode): void {
     const pos = this.nodePos(node);
     const narrow = this.isNarrow();
+    const dense = this.isDenseMobile();
     const isTerminal = node.role === 'origin' || node.role === 'destination';
     const r = isTerminal
-      ? narrow
+      ? dense
+        ? 16
+        : narrow
         ? 19
         : this.options.compact
         ? 22
         : 26
+      : dense
+      ? 11.5
       : narrow
       ? 13
       : this.options.compact

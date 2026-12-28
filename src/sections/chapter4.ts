@@ -6,6 +6,7 @@ import {
 } from '../sim/networkSolver';
 import { TransitNetworkCanvas } from '../sim/networkCanvas';
 import { SpringParadoxToy } from '../sim/springToy';
+import { iconArrowRight, iconCheck, iconReset, iconScissors } from '../ui/icons';
 
 interface PuzzleDef {
   id: string;
@@ -256,7 +257,7 @@ export function renderChapter4(): string {
     (p, i) => `
       <button type="button" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}" class="puzzle-tab${i === 0 ? ' is-active' : ''}" data-puzzle-id="${p.id}">
         <span>${p.tabTitle}</span>
-        <span class="solved-check" id="puzzle-check-${p.id}" style="display:none;">✓</span>
+        <span class="solved-check" id="puzzle-check-${p.id}" style="display:none;" aria-label="Solved">${iconCheck}</span>
       </button>`
   ).join('');
 
@@ -288,7 +289,7 @@ export function renderChapter4(): string {
           <div class="plate-header">
             <span class="plate-code">
               <span class="plate-code-dot is-alert" id="ch4-dot"></span>
-              PLATE 04 · CITY PLANNER LAB · <span id="ch4-city-code">SEOUL · CHEONGGYECHEON</span>
+              <span>PLATE 04 · CITY PLANNER LAB · <span id="ch4-city-code">SEOUL · CHEONGGYECHEON</span></span>
             </span>
             <div class="plate-metrics">
               <span class="metric-pill is-terracotta" id="ch4-time-pill">
@@ -321,9 +322,11 @@ export function renderChapter4(): string {
             <canvas id="ch4-canvas" aria-label="Interactive city planner puzzle network"></canvas>
           </div>
 
+          <div class="puzzle-road-bar" id="ch4-road-bar" role="group" aria-label="Toggle individual city roads"></div>
+
           <div class="plate-controls" id="ch4-controls">
             <div id="ch4-toggle-hint" style="font-size: 13.5px; color: var(--ink-muted);">
-              Click any road segment on the map above to close or reopen it.
+              Click any road on the map or use the street toggles above to close or reopen it.
             </div>
             <div class="slider-group" id="ch4-toll-wrap" style="display: none;">
               <div class="slider-label-row">
@@ -343,16 +346,16 @@ export function renderChapter4(): string {
 
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
               <button type="button" class="mech-btn is-subtle" id="ch4-reset-btn">
-                Reset City ↺
+                ${iconReset}<span>Reset City</span>
               </button>
               <button type="button" class="mech-btn is-sage" id="ch4-next-btn" style="display: none;">
-                Next Puzzle →
+                <span>Next Puzzle</span>${iconArrowRight}
               </button>
             </div>
           </div>
 
           <div class="plate-footer-bar">
-            <span id="ch4-feedback">
+            <span id="ch4-feedback" aria-live="polite">
               Status: Overpass is pulling commuters onto both narrow river crossings.
             </span>
           </div>
@@ -418,7 +421,7 @@ export function renderChapter4(): string {
 
               <div style="display: flex; flex-direction: column; gap: 8px;">
                 <button type="button" class="mech-btn is-primary" id="spring-snip-btn">
-                  ✂ Snip the Middle String
+                  ${iconScissors}<span>Snip the Middle String</span>
                 </button>
               </div>
             </div>
@@ -441,6 +444,7 @@ export function initChapter4(): void {
   const feedbackEl = document.getElementById('ch4-feedback');
   const dotEl = document.getElementById('ch4-dot');
   const toggleHintEl = document.getElementById('ch4-toggle-hint');
+  const roadBarEl = document.getElementById('ch4-road-bar');
   const tollWrap = document.getElementById('ch4-toll-wrap');
   const tollSlider = document.getElementById('ch4-toll-slider') as HTMLInputElement | null;
   const tollValEl = document.getElementById('ch4-toll-value');
@@ -459,6 +463,7 @@ export function initChapter4(): void {
     height: 330,
     showFormulas: true,
     showFlowCounts: true,
+    isEdgeInteractive: () => PUZZLES[activeIdx].mode === 'toggle-roads',
     onEdgeClick: (edge: RoadEdge) => {
       const puzzle = PUZZLES[activeIdx];
       if (puzzle.mode !== 'toggle-roads') return;
@@ -467,10 +472,45 @@ export function initChapter4(): void {
     },
   });
 
+  const syncRoadChips = () => {
+    if (!roadBarEl) return;
+    const puzzle = PUZZLES[activeIdx];
+    if (puzzle.mode !== 'toggle-roads') {
+      roadBarEl.style.display = 'none';
+      roadBarEl.innerHTML = '';
+      return;
+    }
+    roadBarEl.style.display = 'flex';
+    const existing = roadBarEl.querySelectorAll<HTMLButtonElement>('[data-puzzle-edge]');
+    if (existing.length !== network.edges.length) {
+      roadBarEl.innerHTML = `<span class="puzzle-road-bar-label">Streets:</span>${network.edges
+        .map(
+          (e) =>
+            `<button type="button" class="puzzle-road-chip" data-puzzle-edge="${e.id}" aria-pressed="${e.open}"><span class="chip-dot" aria-hidden="true"></span><span>${e.label}</span></button>`
+        )
+        .join('')}`;
+      roadBarEl.querySelectorAll<HTMLButtonElement>('[data-puzzle-edge]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const edge = network.edges.find((e) => e.id === btn.dataset.puzzleEdge);
+          if (!edge) return;
+          edge.open = !edge.open;
+          refreshPuzzle();
+        });
+      });
+    }
+    roadBarEl.querySelectorAll<HTMLButtonElement>('[data-puzzle-edge]').forEach((btn) => {
+      const edge = network.edges.find((e) => e.id === btn.dataset.puzzleEdge);
+      if (!edge) return;
+      btn.classList.toggle('is-closed', !edge.open);
+      btn.setAttribute('aria-pressed', String(edge.open));
+    });
+  };
+
   const refreshPuzzle = () => {
     const puzzle = PUZZLES[activeIdx];
     const res = solveCurrent();
     view.setState(network, res);
+    syncRoadChips();
 
     if (cityCodeEl) cityCodeEl.textContent = puzzle.cityYear;
     if (titleEl) titleEl.textContent = puzzle.headline;
@@ -484,7 +524,7 @@ export function initChapter4(): void {
     if (solved) {
       solvedIds.add(puzzle.id);
       const chk = document.getElementById(`puzzle-check-${puzzle.id}`);
-      if (chk) chk.style.display = 'inline';
+      if (chk) chk.style.display = 'inline-flex';
     }
 
     if (solvedCountEl) {
@@ -615,7 +655,7 @@ export function initChapter4(): void {
         springDot.className = isCut ? 'plate-code-dot' : 'plate-code-dot is-alert';
       }
       if (isCut) {
-        snipBtn.textContent = 'Re-tie Middle String ↺';
+        snipBtn.innerHTML = `${iconReset}<span>Re-tie Middle String</span>`;
         snipBtn.classList.remove('is-primary');
         snipBtn.classList.add('is-sage');
         if (explainEl) {
@@ -623,7 +663,7 @@ export function initChapter4(): void {
             'Cutting the middle string pulled both safety strings taut and split the 10 kg load 50/50 across the two springs in <strong>parallel</strong>, lifting the weight <strong>+40 cm higher</strong>.';
         }
       } else {
-        snipBtn.textContent = '✂ Snip the Middle String';
+        snipBtn.innerHTML = `${iconScissors}<span>Snip the Middle String</span>`;
         snipBtn.classList.remove('is-sage');
         snipBtn.classList.add('is-primary');
         if (explainEl) {

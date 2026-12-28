@@ -4,6 +4,7 @@ import {
   solveEquilibrium,
 } from '../sim/networkSolver';
 import { TransitNetworkCanvas } from '../sim/networkCanvas';
+import { iconPause, iconPlay, iconReset, iconStep } from '../ui/icons';
 
 export function renderChapter5(): string {
   return `
@@ -47,16 +48,16 @@ export function renderChapter5(): string {
               <div class="plate-footer-bar" style="border-top: none;">
                 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
                   <button type="button" class="mech-btn is-subtle" id="sb-play-btn" aria-pressed="false" style="min-height: 36px; padding: 6px 12px; font-size: 13px;">
-                    ⏸ Pause Cars
+                    ${iconPause}<span>Pause Cars</span>
                   </button>
                   <button type="button" class="mech-btn is-subtle" id="sb-step-btn" style="min-height: 36px; padding: 6px 12px; font-size: 13px;">
-                    ⏭ Step Wave
+                    ${iconStep}<span>Step Wave</span>
                   </button>
                   <button type="button" class="mech-btn is-subtle" id="sb-reset-btn" style="min-height: 36px; padding: 6px 12px; font-size: 13px;">
-                    Reset Classic Paradox
+                    ${iconReset}<span>Reset</span>
                   </button>
                 </div>
-                <span class="mono" style="font-size: 11.5px; color: var(--ink-muted);" id="sb-hint">
+                <span class="mono" style="font-size: 11.5px; color: var(--ink-muted);" id="sb-hint" aria-live="polite">
                   Click any road to close / reopen
                 </span>
               </div>
@@ -140,28 +141,23 @@ export function renderChapter5(): string {
           <ul class="refs-list">
             <li>
               <strong>Dietrich Braess (1968):</strong> <em>"Über ein Paradoxon aus der Verkehrsplanung"</em>,
-              Unternehmensforschung 12, 258-268 (translated in <em>Transportation Science</em>, 2005).
+              Unternehmensforschung 12, 258–268 (translated in <em>Transportation Science</em>, 2005).
             </li>
             <li>
               <strong>Joel E. Cohen &amp; Paul Horowitz (1991):</strong> <em>"Paradoxical behaviour of mechanical and electrical networks"</em>,
-              Nature 352, 699-701.
+              Nature 352, 699–701.
             </li>
             <li>
               <strong>Tim Roughgarden &amp; Éva Tardos (2002):</strong> <em>"How Bad is Selfish Routing?"</em>,
-              Journal of the ACM 49(2), 236-259 (proving the 4/3 Price of Anarchy bound).
+              Journal of the ACM 49(2), 236–259 (proving the 4/3 Price of Anarchy bound).
             </li>
             <li>
-              <strong>Seoul Cheonggyecheon Restoration (2003-2005)</strong> &amp; <strong>NYC 42nd Street Earth Day Closure (1990):</strong>
+              <strong>Seoul Cheonggyecheon Restoration (2003–2005)</strong> &amp; <strong>NYC 42nd Street Earth Day Closure (1990):</strong>
               documented urban case studies in induced demand and counterintuitive road-diet speedups.
             </li>
           </ul>
         </div>
       </div>
-
-      <footer class="site-footer">
-        <span>THE ROAD THAT MAKES TRAFFIC WORSE · INTERACTIVE ESSAY</span>
-        <span>BUILT WITH PROCEDURAL CANVAS 2D &amp; TYPESCRIPT · MIT LICENSE</span>
-      </footer>
     </section>
   `;
 }
@@ -184,6 +180,7 @@ export function initChapter5(): void {
   const playBtn = document.getElementById('sb-play-btn');
   const stepBtn = document.getElementById('sb-step-btn');
   const resetBtn = document.getElementById('sb-reset-btn');
+  const hintEl = document.getElementById('sb-hint');
   const roadToggles = document.querySelectorAll<HTMLButtonElement>('#sb-road-toggles [data-edge]');
 
   if (!canvasEl || !nSlider || !timeSlider || !tollSlider) return;
@@ -254,6 +251,21 @@ export function initChapter5(): void {
         ? 'plate-code-dot is-alert'
         : 'plate-code-dot';
     }
+    if (hintEl) {
+      if (!nashRes.connected) {
+        hintEl.textContent = 'Network disconnected, reopen a road';
+        hintEl.style.color = 'var(--terracotta)';
+      } else {
+        const gap = nashRes.avgTravelTime - optRes.avgTravelTime;
+        if (gap > 0.5) {
+          hintEl.textContent = `Selfish penalty: +${gap.toFixed(1)} min vs. optimum`;
+          hintEl.style.color = 'var(--terracotta)';
+        } else {
+          hintEl.textContent = 'Efficient: selfish routing matches optimum';
+          hintEl.style.color = 'var(--sage)';
+        }
+      }
+    }
 
     roadToggles.forEach((btn) => {
       const eid = btn.dataset.edge!;
@@ -320,7 +332,9 @@ export function initChapter5(): void {
     paused = !paused;
     view.setPaused(paused);
     playBtn.setAttribute('aria-pressed', String(paused));
-    playBtn.textContent = paused ? '▶ Play Cars' : '⏸ Pause Cars';
+    playBtn.innerHTML = paused
+      ? `${iconPlay}<span>Play Cars</span>`
+      : `${iconPause}<span>Pause Cars</span>`;
   });
 
   stepBtn?.addEventListener('click', () => {
@@ -329,7 +343,7 @@ export function initChapter5(): void {
       view.setPaused(true);
       if (playBtn) {
         playBtn.setAttribute('aria-pressed', 'true');
-        playBtn.textContent = '▶ Play Cars';
+        playBtn.innerHTML = `${iconPlay}<span>Play Cars</span>`;
       }
     }
     view.stepFrame(0.14);
@@ -357,7 +371,7 @@ export function initChapter5(): void {
     view.setPaused(false);
     if (playBtn) {
       playBtn.setAttribute('aria-pressed', 'false');
-      playBtn.textContent = '⏸ Pause Cars';
+      playBtn.innerHTML = `${iconPause}<span>Pause Cars</span>`;
     }
     refresh();
   });

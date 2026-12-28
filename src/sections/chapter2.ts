@@ -53,7 +53,7 @@ export function renderChapter2(): string {
           </div>
 
           <div class="ch2-layout">
-            <div class="plate-canvas-stage" style="min-height: 360px; height: 100%; border-bottom: none;">
+            <div class="plate-canvas-stage" style="min-height: 360px; height: 100%;">
               <canvas id="ch2-canvas" aria-label="Chapter 2 Braess paradox shortcut migration diagram"></canvas>
             </div>
 
@@ -66,7 +66,7 @@ export function renderChapter2(): string {
                 <canvas id="ch2-sparkline" aria-label="Live sparkline of average commute time"></canvas>
               </div>
 
-              <div class="narrator-card" id="ch2-narrator">
+              <div class="narrator-card" id="ch2-narrator" aria-live="polite">
                 <div class="narrator-title" id="ch2-narrator-stage">Stage 0 · Before Construction</div>
                 <div id="ch2-narrator-text">
                   The express bridge is closed. Traffic splits cleanly 2,000 North and 2,000 South,
@@ -93,7 +93,7 @@ export function renderChapter2(): string {
                   disabled
                   style="width: 100%;"
                 >
-                  Try Switching Back! (1 Solo Driver)
+                  Open Bridge to Test Solo Switch
                 </button>
               </div>
 
@@ -170,6 +170,7 @@ export function initChapter2(): void {
     height: 350,
     showFormulas: true,
     showFlowCounts: true,
+    isEdgeInteractive: (edge) => edge.id === 'AB',
     onEdgeClick: (edge) => {
       if (edge.id === 'AB') toggleBridge();
     },
@@ -374,10 +375,16 @@ export function initChapter2(): void {
 
     const trapped = bridgeOpen && abFlow >= 3600;
     rebelBtn.disabled = !trapped;
-    if (!trapped && rebelActive) {
-      rebelActive = false;
-      view.clearRebelCar();
-      rebelResult?.classList.remove('is-visible');
+    if (!trapped) {
+      if (rebelActive) {
+        rebelActive = false;
+        view.clearRebelCar();
+        rebelResult?.classList.remove('is-visible');
+      }
+      rebelBtn.textContent = bridgeOpen
+        ? 'Waiting for traffic to lock in…'
+        : 'Open Bridge to Test Solo Switch';
+    } else if (!rebelActive) {
       rebelBtn.textContent = 'Try Switching Back! (1 Solo Driver)';
     }
 

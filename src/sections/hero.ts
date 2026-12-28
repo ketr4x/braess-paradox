@@ -5,6 +5,7 @@ import {
   stepSelfishDynamics,
 } from '../sim/networkSolver';
 import { TransitNetworkCanvas } from '../sim/networkCanvas';
+import { iconArrowRight, iconReset } from '../ui/icons';
 
 export function renderHero(): string {
   return `
@@ -16,7 +17,7 @@ export function renderHero(): string {
         </div>
         <p class="hero-subtitle">
           Every morning, 4,000 commuters drive from <strong>HOME</strong> to <strong>WORK</strong>
-          in 65 minutes. The city builds a brand-new, 0-minute express shortcut. Flip the switch
+          in 65 minutes. The city builds a brand-new, 0-minute express shortcut. Open the shortcut
           below and watch everyone's commute fall apart.
         </p>
       </div>
@@ -39,7 +40,7 @@ export function renderHero(): string {
           </div>
 
           <div class="hero-plate-grid">
-            <div class="plate-canvas-stage" style="height: 300px;">
+            <div class="plate-canvas-stage">
               <canvas id="hero-canvas" aria-label="Interactive diamond traffic network preview"></canvas>
             </div>
 
@@ -47,7 +48,7 @@ export function renderHero(): string {
               <div class="hero-big-clock">
                 <span class="clock-eyebrow">Average Commute Time</span>
                 <div class="clock-readout" id="hero-clock">65.0 min</div>
-                <div class="clock-delta" id="hero-delta">Baseline · balanced two-route flow</div>
+                <div class="clock-delta" id="hero-delta" aria-live="polite">Baseline · balanced two-route flow</div>
               </div>
 
               <p class="hero-caption" id="hero-caption">
@@ -57,7 +58,7 @@ export function renderHero(): string {
 
               <div style="display: flex; flex-direction: column; gap: 8px;">
                 <button type="button" class="mech-btn is-primary" id="hero-toggle-btn">
-                  Open the Express Shortcut →
+                  <span>Open the Express Shortcut</span>${iconArrowRight}
                 </button>
               </div>
             </div>
@@ -91,10 +92,11 @@ export function initHero(): void {
 
   const evalCurrent = () => evaluatePathFlows(network, enumerateOpenPaths(network), pathFlows);
   const view = new TransitNetworkCanvas(canvasEl, network, evalCurrent(), {
-    height: 300,
+    height: 312,
     compact: false,
     showFormulas: true,
     showFlowCounts: false,
+    isEdgeInteractive: (edge) => edge.id === 'AB',
     onEdgeClick: (edge) => {
       if (edge.id === 'AB') toggleShortcut();
     },
@@ -157,7 +159,7 @@ export function initHero(): void {
         'SB>BT': 1800,
         'SA>AB>BT': 400,
       };
-      toggleBtn.textContent = 'Demolish the Shortcut ↺';
+      toggleBtn.innerHTML = `${iconReset}<span>Demolish the Shortcut</span>`;
       toggleBtn.classList.remove('is-primary');
       toggleBtn.classList.add('is-sage');
       if (shortcutPill) {
@@ -173,7 +175,7 @@ export function initHero(): void {
         'SA>AT': 2000,
         'SB>BT': 2000,
       };
-      toggleBtn.textContent = 'Open the Express Shortcut →';
+      toggleBtn.innerHTML = `<span>Open the Express Shortcut</span>${iconArrowRight}`;
       toggleBtn.classList.remove('is-sage');
       toggleBtn.classList.add('is-primary');
       if (shortcutPill) {
