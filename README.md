@@ -2,6 +2,8 @@
 
 ![Preview](./thumbnail.png)
 
+Live at [braess.ketrax.ovh](https://braess.ketrax.ovh).
+
 Interactive explainer on Braess's Paradox: how adding a zero-minute shortcut to a road network can make everyone's commute longer, and why closing a road (or cutting a string in a spring network) can speed things up.
 
 Everything runs client-side with TypeScript and Canvas 2D.
@@ -22,7 +24,7 @@ npm install
 npm run dev
 ```
 
-Build static files into `dist/`:
+Build static files into `dist/` (pushes to `main` are deployed to GitHub Pages by `.github/workflows/deploy.yml`):
 
 ```bash
 npm run build
