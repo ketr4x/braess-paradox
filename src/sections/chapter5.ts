@@ -10,93 +10,62 @@ export function renderChapter5(): string {
   return `
     <section class="chapter-section" id="ch5">
       <div class="chapter-divider">
-        <span class="chapter-tag">
-          <span class="transit-bullet is-blue">5</span>
-          Chapter Five · Free Transit Sandbox
-        </span>
+        <span class="transit-bullet is-blue">5</span>
       </div>
 
       <div class="prose-col">
-        <h2 class="chapter-title">Build, Demolish, Price &amp; Break Your Own City</h2>
-        <p class="chapter-lead">
-          Now the whole drafting table is yours. Toggle any road open or closed right on the map,
-          slow down the shortcut to see when the paradox vanishes, slap on a congestion toll, or
-          switch between <strong>Selfish Drivers</strong> and a <strong>Coordinated City</strong>.
-        </p>
+        <h2 class="chapter-title">Try it yourself</h2>
+        <p>Here is the full five-road network to play with. Select any road on the map to close or
+          reopen it. The sliders change the number of drivers, how slow the shortcut is, and the
+          toll. Switch between <strong>Individual routes</strong> and <strong>Coordinated
+          routes</strong> to see how a central dispatcher would split the same cars.</p>
+        <p>Two things worth trying: with 4,000 drivers and the shortcut open, how slow does the
+          shortcut have to get before the paradox disappears? And what happens when you add a toll
+          in light traffic, where the shortcut was already helping?</p>
       </div>
 
       <div class="plate-col">
         <div class="transit-plate">
           <div class="plate-header">
-            <span class="plate-code">
-              <span class="plate-code-dot" id="sb-dot"></span>
-              PLATE 05 · OPEN TRANSIT SANDBOX · LIVE SOLVER
-            </span>
-            <div class="plate-metrics">
-              <div class="seg-control" role="group" aria-label="Sandbox routing mode">
-                <button type="button" class="seg-btn is-active" id="sb-mode-nash" aria-pressed="true">Selfish (Nash)</button>
-                <button type="button" class="seg-btn" id="sb-mode-opt" aria-pressed="false">Social Optimum</button>
-              </div>
+            <div class="seg-control" role="group" aria-label="Sandbox routing mode">
+              <button type="button" class="seg-btn is-active" id="sb-mode-nash" aria-pressed="true">Individual routes</button>
+              <button type="button" class="seg-btn" id="sb-mode-opt" aria-pressed="false">Coordinated routes</button>
             </div>
+            <dl class="sandbox-stats">
+              <div><dt>Individual</dt><dd id="sb-nash-val"></dd></div>
+              <div><dt>Coordinated</dt><dd id="sb-opt-val"></dd></div>
+              <div><dt>Price of anarchy</dt><dd id="sb-poa-val"></dd></div>
+              <div><dt>On shortcut</dt><dd id="sb-flow-val"></dd></div>
+            </dl>
           </div>
 
           <div class="sandbox-grid">
             <div style="display: flex; flex-direction: column;">
-              <div class="plate-canvas-stage" style="height: 360px; flex: 1;">
-                <canvas id="sb-canvas" aria-label="Interactive open transit sandbox network"></canvas>
+              <div class="plate-canvas-stage">
+                <canvas id="sb-canvas" aria-label="Editable five-road network"></canvas>
               </div>
               <div class="plate-footer-bar" style="border-top: none;">
                 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
                   <button type="button" class="mech-btn is-subtle" id="sb-play-btn" aria-pressed="false" style="min-height: 36px; padding: 6px 12px; font-size: 13px;">
-                    ${iconPause}<span>Pause Cars</span>
+                    ${iconPause}<span>Pause</span>
                   </button>
                   <button type="button" class="mech-btn is-subtle" id="sb-step-btn" style="min-height: 36px; padding: 6px 12px; font-size: 13px;">
-                    ${iconStep}<span>Step Wave</span>
+                    ${iconStep}<span>Step</span>
                   </button>
                   <button type="button" class="mech-btn is-subtle" id="sb-reset-btn" style="min-height: 36px; padding: 6px 12px; font-size: 13px;">
                     ${iconReset}<span>Reset</span>
                   </button>
                 </div>
                 <span class="mono" style="font-size: 11.5px; color: var(--ink-muted);" id="sb-hint" aria-live="polite">
-                  Click any road to close / reopen
+                  Select a road to close or reopen it
                 </span>
               </div>
             </div>
 
             <div class="sandbox-panel">
-              <div class="metric-compare-grid">
-                <div class="metric-card">
-                  <div class="metric-card-label">Selfish (Nash)</div>
-                  <div class="metric-card-value" id="sb-nash-val" style="color: var(--terracotta);">80.0 min</div>
-                </div>
-                <div class="metric-card">
-                  <div class="metric-card-label">Social Optimum</div>
-                  <div class="metric-card-value" id="sb-opt-val" style="color: var(--sage);">64.7 min</div>
-                </div>
-                <div class="metric-card">
-                  <div class="metric-card-label">Price of Anarchy</div>
-                  <div class="metric-card-value" id="sb-poa-val">1.24×</div>
-                </div>
-                <div class="metric-card">
-                  <div class="metric-card-label">Shortcut Flow</div>
-                  <div class="metric-card-value" id="sb-flow-val">4,000</div>
-                </div>
-              </div>
-
-              <div>
-                <div class="clock-eyebrow" style="margin-bottom: 6px;">Roads (Click to Toggle)</div>
-                <div class="road-toggle-grid" id="sb-road-toggles">
-                  <button type="button" class="road-chip-btn" data-edge="SA"><span>HOME → A</span><span>OPEN</span></button>
-                  <button type="button" class="road-chip-btn" data-edge="AT"><span>A → WORK</span><span>OPEN</span></button>
-                  <button type="button" class="road-chip-btn" data-edge="SB"><span>HOME → B</span><span>OPEN</span></button>
-                  <button type="button" class="road-chip-btn" data-edge="BT"><span>B → WORK</span><span>OPEN</span></button>
-                  <button type="button" class="road-chip-btn is-shortcut" data-edge="AB"><span>Express Shortcut (A → B)</span><span>OPEN</span></button>
-                </div>
-              </div>
-
               <div class="slider-group">
                 <div class="slider-label-row">
-                  <label for="sb-n-slider">Commuters (N)</label>
+                  <label for="sb-n-slider">Drivers</label>
                   <span class="slider-value" id="sb-n-val">4,000</span>
                 </div>
                 <input type="range" id="sb-n-slider" class="transit-slider" min="500" max="9500" step="100" value="4000" />
@@ -104,7 +73,7 @@ export function renderChapter5(): string {
 
               <div class="slider-group">
                 <div class="slider-label-row">
-                  <label for="sb-time-slider">Shortcut Travel Time</label>
+                  <label for="sb-time-slider">Shortcut travel time</label>
                   <span class="slider-value" id="sb-time-val">0 min</span>
                 </div>
                 <input type="range" id="sb-time-slider" class="transit-slider" min="0" max="30" step="1" value="0" />
@@ -112,49 +81,46 @@ export function renderChapter5(): string {
 
               <div class="slider-group">
                 <div class="slider-label-row">
-                  <label for="sb-toll-slider">Shortcut Congestion Toll</label>
+                  <label for="sb-toll-slider">Toll in equivalent minutes</label>
                   <span class="slider-value" id="sb-toll-val">0.0 min</span>
                 </div>
                 <input type="range" id="sb-toll-slider" class="transit-slider" min="0" max="35" step="0.5" value="0" />
               </div>
+              <details class="road-options">
+                <summary>Open or close roads by name</summary>
+                <div class="road-toggle-grid" id="sb-road-toggles">
+                  <button type="button" class="road-chip-btn" data-edge="SA"><span>HOME → A</span><span>Open</span></button>
+                  <button type="button" class="road-chip-btn" data-edge="AT"><span>A → WORK</span><span>Open</span></button>
+                  <button type="button" class="road-chip-btn" data-edge="SB"><span>HOME → B</span><span>Open</span></button>
+                  <button type="button" class="road-chip-btn" data-edge="BT"><span>B → WORK</span><span>Open</span></button>
+                  <button type="button" class="road-chip-btn is-shortcut" data-edge="AB"><span>Shortcut (A → B)</span><span>Open</span></button>
+                </div>
+              </details>
             </div>
           </div>
         </div>
       </div>
 
       <div class="prose-col">
-        <div class="epilogue-box">
-          <h2 style="font-size: 1.75rem; margin-bottom: 12px;">The Bigger Lesson</h2>
-          <p>
-            Every time a city proposes widening a highway by one more lane, or an engineer adds a
-            faster shortcut to a power grid, data center, or supply chain, our intuition whispers:
-            <em>"More capacity can never hurt."</em>
-          </p>
-          <p>
-            Braess's Paradox is a sharp counterexample. Whenever independent agents chase their own
-            shortest path (drivers at rush hour, packets across a network, or forces through steel
-            springs), <strong>local self-interest can leave the whole system worse off</strong>.
-            Sometimes the fastest road you can build is a park where a highway used to be.
-          </p>
-
-          <div class="clock-eyebrow" style="margin-top: 22px;">Further Reading &amp; Sources</div>
+        <div class="epilogue">
+          <p>Go back to the <a href="#hero">first morning</a>. If you were the only commuter to take
+            the new shortcut, you really would save 25 minutes. The trouble is that 3,999 other
+            drivers were doing the exact same arithmetic, and none of them had a reason to stop.</p>
+          <p>Braess’s paradox depends on the shape of the network, the traffic volume, shared
+            bottlenecks that slow down under load, and travelers who pick their own fastest path
+            without paying for the delay they add to others. The same equilibrium mathematics also
+            appears in Cohen and Horowitz’s springs, in some electrical circuits, and in data moving
+            across the internet.</p>
+          <p>When each driver pays only for their own trip, a toll or a closed road can do more for
+            the morning commute than a new road.</p>
+          <h3>Sources</h3>
           <ul class="refs-list">
-            <li>
-              <strong>Dietrich Braess (1968):</strong> <em>"Über ein Paradoxon aus der Verkehrsplanung"</em>,
-              Unternehmensforschung 12, 258–268 (translated in <em>Transportation Science</em>, 2005).
-            </li>
-            <li>
-              <strong>Joel E. Cohen &amp; Paul Horowitz (1991):</strong> <em>"Paradoxical behaviour of mechanical and electrical networks"</em>,
-              Nature 352, 699–701.
-            </li>
-            <li>
-              <strong>Tim Roughgarden &amp; Éva Tardos (2002):</strong> <em>"How Bad is Selfish Routing?"</em>,
-              Journal of the ACM 49(2), 236–259 (proving the 4/3 Price of Anarchy bound).
-            </li>
-            <li>
-              <strong>Seoul Cheonggyecheon Restoration (2003–2005)</strong> &amp; <strong>NYC 42nd Street Earth Day Closure (1990):</strong>
-              documented urban case studies in induced demand and counterintuitive road-diet speedups.
-            </li>
+            <li>Dietrich Braess, <a href="https://homepage.rub.de/Dietrich.Braess/Paradox-BNW.pdf">On a Paradox of Traffic Planning</a> (1968, translated 2005).</li>
+            <li>Walter Knödel, <em>Graphentheoretische Methoden und ihre Anwendungen</em>, Springer (1969), on the Stuttgart road closure.</li>
+            <li>Tim Roughgarden and Éva Tardos, <a href="https://doi.org/10.1145/506147.506153">How Bad Is Selfish Routing?</a>, <em>Journal of the ACM</em> (2002).</li>
+            <li>Joel E. Cohen and Paul Horowitz, <a href="https://www.nature.com/articles/352699a0">Paradoxical behaviour of mechanical and electrical networks</a>, <em>Nature</em> (1991).</li>
+            <li>Seoul · Chung, Hwang and Bae, <a href="https://www.sciencedirect.com/science/article/pii/S0967070X12000108">The loss of road capacity and self-compliance: Lessons from the Cheonggyecheon stream restoration</a>, <em>Transport Policy</em> (2012).</li>
+            <li>New York · Gina Kolata, <a href="https://www.nytimes.com/1990/12/25/health/what-if-they-closed-42d-street-and-nobody-noticed.html">What if They Closed 42d Street and Nobody Noticed?</a>, <em>The New York Times</em> (25 December 1990).</li>
           </ul>
         </div>
       </div>
@@ -174,7 +140,6 @@ export function initChapter5(): void {
   const optValEl = document.getElementById('sb-opt-val');
   const poaValEl = document.getElementById('sb-poa-val');
   const flowValEl = document.getElementById('sb-flow-val');
-  const dotEl = document.getElementById('sb-dot');
   const modeNashBtn = document.getElementById('sb-mode-nash');
   const modeOptBtn = document.getElementById('sb-mode-opt');
   const playBtn = document.getElementById('sb-play-btn');
@@ -220,16 +185,16 @@ export function initChapter5(): void {
     view.setState(network, displayed);
 
     if (nashValEl) {
-      nashValEl.textContent = nashRes.connected ? `${nashRes.avgTravelTime.toFixed(1)} min` : 'CUT';
+      nashValEl.textContent = nashRes.connected ? `${nashRes.avgTravelTime.toFixed(1)} min` : 'No route';
       nashValEl.style.color = !nashRes.connected
-        ? 'var(--terracotta)'
-        : nashRes.avgTravelTime > optRes.avgTravelTime + 2
-        ? 'var(--terracotta)'
+        ? 'var(--terracotta-text)'
+        : nashRes.avgTravelTime - optRes.avgTravelTime >= 0.05
+        ? 'var(--terracotta-text)'
         : 'var(--sage)';
     }
     if (optValEl) {
-      optValEl.textContent = optRes.connected ? `${optRes.avgTravelTime.toFixed(1)} min` : 'CUT';
-      optValEl.style.color = optRes.connected ? 'var(--sage)' : 'var(--terracotta)';
+      optValEl.textContent = optRes.connected ? `${optRes.avgTravelTime.toFixed(1)} min` : 'No route';
+      optValEl.style.color = optRes.connected ? 'var(--sage)' : 'var(--terracotta-text)';
     }
     if (poaValEl) {
       if (!nashRes.connected || !optRes.connected) {
@@ -238,30 +203,23 @@ export function initChapter5(): void {
       } else {
         const poa = nashRes.avgTravelTime / Math.max(0.01, optRes.avgTravelTime);
         poaValEl.textContent = `${poa.toFixed(2)}×`;
-        poaValEl.style.color = poa > 1.05 ? 'var(--amber)' : 'var(--sage)';
+        poaValEl.style.color = 'var(--ink)';
       }
     }
     if (flowValEl) {
       flowValEl.textContent = Math.round(displayed.edgeFlows['AB'] ?? 0).toLocaleString();
     }
-    if (dotEl) {
-      dotEl.className = !nashRes.connected
-        ? 'plate-code-dot is-alert'
-        : nashRes.avgTravelTime > optRes.avgTravelTime + 2
-        ? 'plate-code-dot is-alert'
-        : 'plate-code-dot';
-    }
     if (hintEl) {
       if (!nashRes.connected) {
-        hintEl.textContent = 'Network disconnected, reopen a road';
-        hintEl.style.color = 'var(--terracotta)';
+        hintEl.textContent = 'Reopen a road to restore a route.';
+        hintEl.style.color = 'var(--terracotta-text)';
       } else {
         const gap = nashRes.avgTravelTime - optRes.avgTravelTime;
-        if (gap > 0.5) {
-          hintEl.textContent = `Selfish penalty: +${gap.toFixed(1)} min vs. optimum`;
-          hintEl.style.color = 'var(--terracotta)';
+        if (gap >= 0.05) {
+          hintEl.textContent = `Individual routes add ${gap.toFixed(1)} min on average`;
+          hintEl.style.color = 'var(--terracotta-text)';
         } else {
-          hintEl.textContent = 'Efficient: selfish routing matches optimum';
+          hintEl.textContent = 'Both approaches give the same average';
           hintEl.style.color = 'var(--sage)';
         }
       }
@@ -274,13 +232,17 @@ export function initChapter5(): void {
       btn.classList.toggle('is-closed', !edge.open);
       btn.setAttribute('aria-pressed', String(edge.open));
       const badge = btn.lastElementChild;
-      if (badge) badge.textContent = edge.open ? 'OPEN' : 'CLOSED';
+      if (badge) badge.textContent = edge.open ? 'Open' : 'Closed';
     });
   };
 
   roadToggles.forEach((btn) => {
+    const eid = btn.dataset.edge!;
+    btn.addEventListener('focus', () => view.setSelectedEdge(eid));
+    btn.addEventListener('blur', () => view.setSelectedEdge(null));
+    btn.addEventListener('pointerenter', () => view.setSelectedEdge(eid));
+    btn.addEventListener('pointerleave', () => view.setSelectedEdge(null));
     btn.addEventListener('click', () => {
-      const eid = btn.dataset.edge!;
       const edge = network.edges.find((e) => e.id === eid);
       if (!edge) return;
       edge.open = !edge.open;
@@ -333,8 +295,8 @@ export function initChapter5(): void {
     view.setPaused(paused);
     playBtn.setAttribute('aria-pressed', String(paused));
     playBtn.innerHTML = paused
-      ? `${iconPlay}<span>Play Cars</span>`
-      : `${iconPause}<span>Pause Cars</span>`;
+      ? `${iconPlay}<span>Play</span>`
+      : `${iconPause}<span>Pause</span>`;
   });
 
   stepBtn?.addEventListener('click', () => {
@@ -343,7 +305,7 @@ export function initChapter5(): void {
       view.setPaused(true);
       if (playBtn) {
         playBtn.setAttribute('aria-pressed', 'true');
-        playBtn.innerHTML = `${iconPlay}<span>Play Cars</span>`;
+        playBtn.innerHTML = `${iconPlay}<span>Play</span>`;
       }
     }
     view.stepFrame(0.14);
@@ -371,7 +333,7 @@ export function initChapter5(): void {
     view.setPaused(false);
     if (playBtn) {
       playBtn.setAttribute('aria-pressed', 'false');
-      playBtn.innerHTML = `${iconPause}<span>Pause Cars</span>`;
+      playBtn.innerHTML = `${iconPause}<span>Pause</span>`;
     }
     refresh();
   });

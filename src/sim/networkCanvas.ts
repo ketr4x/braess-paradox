@@ -10,6 +10,7 @@ export interface CanvasOptions {
   height?: number;
   interactive?: boolean;
   isEdgeInteractive?: (edge: RoadEdge) => boolean;
+  showFrame?: boolean;
   showFormulas?: boolean;
   showFlowCounts?: boolean;
   compact?: boolean;
@@ -30,7 +31,6 @@ interface RebelCar {
   edgeIndex: number;
   t: number;
   active: boolean;
-  label: string;
 }
 
 interface Point {
@@ -47,6 +47,7 @@ const COLORS = {
   sage: '#2E7D62',
   amber: '#D48C1C',
   terracotta: '#D94E34',
+  terracottaText: '#B83921',
   slateBlue: '#2C5270',
   closed: '#B8AD98',
 };
@@ -97,6 +98,7 @@ export class TransitNetworkCanvas {
   private isVisible = true;
   private isPaused = false;
   private prefersReducedMotion = false;
+  private dirty = true;
   private observer: IntersectionObserver | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private onTickCallback: ((dt: number) => void) | null = null;
@@ -131,33 +133,40 @@ export class TransitNetworkCanvas {
     this.network = network;
     this.result = result;
     this.reconcileCars();
+    this.dirty = true;
   }
 
   public setSelectedEdge(edgeId: string | null): void {
-    this.selectedEdgeId = edgeId;
+    if (this.selectedEdgeId !== edgeId) {
+      this.selectedEdgeId = edgeId;
+      this.dirty = true;
+    }
   }
 
   public setPaused(paused: boolean): void {
     this.isPaused = paused;
+    this.dirty = true;
   }
 
   public stepFrame(dt = 0.08): void {
     this.advanceParticles(dt);
+    this.dirty = false;
     this.draw();
   }
 
-  public launchRebelCar(edgeIds: string[], label: string): void {
+  public launchRebelCar(edgeIds: string[]): void {
     this.rebelCar = {
       edgeIds,
       edgeIndex: 0,
-      t: 0,
+      t: 0.3,
       active: true,
-      label,
     };
+    this.dirty = true;
   }
 
   public clearRebelCar(): void {
     this.rebelCar = null;
+    this.dirty = true;
   }
 
   public destroy(): void {
@@ -319,11 +328,13 @@ export class TransitNetworkCanvas {
 
     if (this.options.interactive !== false) {
       this.canvas.addEventListener('pointermove', (ev) => {
+        if (ev.pointerType === 'touch') return;
         const hit = this.hitTestEdge(ev);
         const edge = hit && this.isEdgeActive(hit) ? hit : null;
         const nextId = edge?.id ?? null;
         if (nextId !== this.hoveredEdgeId) {
           this.hoveredEdgeId = nextId;
+          this.dirty = true;
           this.canvas.style.cursor = edge ? 'pointer' : 'default';
           this.options.onEdgeHover?.(edge);
         }
@@ -333,6 +344,7 @@ export class TransitNetworkCanvas {
         this.canvas.style.cursor = 'default';
         if (this.hoveredEdgeId !== null) {
           this.hoveredEdgeId = null;
+          this.dirty = true;
           this.options.onEdgeHover?.(null);
         }
       });
@@ -384,13 +396,18 @@ export class TransitNetworkCanvas {
       this.lastTime = now;
 
       if (this.isVisible) {
+        let shouldDraw = this.dirty;
         if (!this.isPaused) {
           this.onTickCallback?.(dt);
           if (!this.prefersReducedMotion) {
             this.advanceParticles(dt);
+            shouldDraw = true;
           }
         }
-        this.draw();
+        if (shouldDraw || this.dirty) {
+          this.dirty = false;
+          this.draw();
+        }
       }
       this.rafId = requestAnimationFrame(tick);
     };
@@ -441,7 +458,7 @@ export class TransitNetworkCanvas {
     ctx.scale(this.dpr, this.dpr);
     ctx.clearRect(0, 0, this.width, this.height);
 
-    this.drawCoordinateFrame(ctx);
+    if (this.options.showFrame !== false) this.drawCoordinateFrame(ctx);
 
     const ordered = [...this.network.edges].sort((a, b) => {
       if (a.open !== b.open) return a.open ? 1 : -1;
@@ -629,9 +646,12 @@ export class TransitNetworkCanvas {
     ctx.translate(pt.x, pt.y);
 
     ctx.beginPath();
-    ctx.arc(0, 0, 12, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(44, 82, 112, 0.22)';
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(44, 82, 112, 0.3)';
     ctx.fill();
+    ctx.strokeStyle = 'rgba(250, 247, 240, 0.9)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
     ctx.save();
     ctx.rotate(pt.angle);
@@ -643,19 +663,6 @@ export class TransitNetworkCanvas {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-
-    ctx.font = '700 10.5px "JetBrains Mono", monospace';
-    const textW = ctx.measureText(rebel.label).width;
-    const bx = -textW / 2 - 6;
-    const by = -28;
-    ctx.fillStyle = COLORS.slateBlue;
-    ctx.beginPath();
-    ctx.roundRect(bx, by, textW + 12, 18, 4);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(rebel.label, 0, by + 9.5);
 
     ctx.restore();
   }
@@ -682,7 +689,7 @@ export class TransitNetworkCanvas {
     ctx.save();
 
     if (!edge.open) {
-      const tag = edge.kind === 'shortcut' ? `CLOSED · ${edge.b}m` : 'CLOSED';
+      const tag = edge.kind === 'shortcut' && !this.isDenseMobile() ? `Closed · ${edge.b} min` : 'Closed';
       ctx.font = '600 10.5px "JetBrains Mono", monospace';
       const w = ctx.measureText(tag).width + 14;
       const h = 22;
@@ -739,7 +746,10 @@ export class TransitNetworkCanvas {
       line2 = 'Tolled Link';
     } else if (this.options.showFlowCounts && this.options.showFormulas) {
       const carsText = formatFlow(state?.flow ?? 0);
-      line2 = dense ? `${carsText} cars` : `${edge.formulaLabel} · ${carsText}`;
+      line2 =
+        !narrow && edge.kind === 'bridge'
+          ? `${edge.formulaLabel.replace(/\s+/g, '')} · ${carsText}`
+          : `${carsText} cars`;
     } else if (this.options.showFlowCounts) {
       line2 = `${formatFlow(state?.flow ?? 0)} cars`;
     } else if (this.options.showFormulas) {
@@ -747,23 +757,32 @@ export class TransitNetworkCanvas {
     }
 
     const f1 = dense
-      ? '700 9.5px "JetBrains Mono", monospace'
+      ? '700 10.5px "JetBrains Mono", monospace'
       : narrow
-      ? '700 10px "JetBrains Mono", monospace'
-      : '700 11.5px "JetBrains Mono", monospace';
+      ? '700 11.5px "JetBrains Mono", monospace'
+      : '700 12px "JetBrains Mono", monospace';
     const f2 = dense
-      ? '500 8.5px "JetBrains Mono", monospace'
+      ? '500 9.5px "JetBrains Mono", monospace'
       : narrow
-      ? '500 9px "JetBrains Mono", monospace'
-      : '500 10px "JetBrains Mono", monospace';
+      ? '500 10px "JetBrains Mono", monospace'
+      : '500 10.5px "JetBrains Mono", monospace';
     ctx.font = f1;
     const w1 = ctx.measureText(line1).width;
     ctx.font = f2;
     const w2 = showSub ? ctx.measureText(line2).width : 0;
 
-    const padX = dense ? 5 : narrow ? 6 : 8;
+    const padX = dense ? 5 : narrow ? 7 : 8;
     const boxW = Math.max(w1, w2) + padX * 2;
-    const boxH = showSub ? (dense ? 27 : narrow ? 30 : 34) : 22;
+    const boxH = showSub ? (dense ? 29 : narrow ? 32 : 36) : 23;
+
+    if (offset !== 0 && !(edge.kind === 'shortcut' && Math.abs(dx) < 12)) {
+      const roadHalf = dense ? 6 : narrow ? 7 : 8;
+      const projHalf = (Math.abs(nx) * boxW + Math.abs(ny) * boxH) / 2;
+      const gap = dense ? 4 : 6;
+      const clearance = Math.max(Math.abs(offset), roadHalf + projHalf + gap);
+      bx = mid.x + nx * Math.sign(offset) * clearance;
+      by = mid.y + ny * Math.sign(offset) * clearance;
+    }
 
     bx = Math.max(boxW / 2 + 6, Math.min(this.width - boxW / 2 - 6, bx));
     by = Math.max(boxH / 2 + 6, Math.min(this.height - boxH / 2 - 6, by));
@@ -792,13 +811,13 @@ export class TransitNetworkCanvas {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = f1;
-    ctx.fillStyle = isHot ? COLORS.terracotta : COLORS.ink;
-    ctx.fillText(line1, bx, showSub ? by - (narrow ? 5.5 : 6.5) : by + 0.5);
+    ctx.fillStyle = isHot ? COLORS.terracottaText : COLORS.ink;
+    ctx.fillText(line1, bx, showSub ? by - (narrow ? 6 : 7) : by + 0.5);
 
     if (showSub) {
       ctx.font = f2;
       ctx.fillStyle = COLORS.inkMuted;
-      ctx.fillText(line2, bx, by + (narrow ? 6.5 : 7.5));
+      ctx.fillText(line2, bx, by + (narrow ? 7 : 8));
     }
 
     ctx.restore();

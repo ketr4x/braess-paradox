@@ -8,11 +8,11 @@ Interactive explainer on Braess's Paradox: how adding a zero-minute shortcut to 
 
 ## What's in here
 
-1. **Opening demo:** 4,000 commuters travel from `HOME` to `WORK` in 65.0 min. Open the express shortcut and watch the average commute jump to 80.0 min.
+1. **Opening demo:** 4,000 commuters travel from `HOME` to `WORK` in 65 minutes. Open the shortcut to see how the average commute changes.
 2. **Selfish routing:** Adjust the route split by hand, inspect the road latency formulas (`T / 100` vs. `45 min`), or let drivers pick their own shortest route until they settle at a 2,000 / 2,000 Nash equilibrium.
-3. **The 0-minute shortcut:** Open the bridge and watch commuters pile onto both narrow roads on a live sparkline. A solo-driver test shows why switching back alone makes your own trip worse (85 min vs. 80 min).
+3. **The 0-minute shortcut:** Try taking the old route alone after everyone switches to the shortcut. Close and reopen the shortcut to replay the traffic shift.
 4. **Traffic volume phase diagram:** Sweep the commuter count from `N = 500` to `10,000` to see where the shortcut helps, where it hurts (peaking at the `4/3` Price of Anarchy bound), and where it goes unused. Toggle Nash vs. social optimum.
-5. **City puzzles & spring-string analog:** Three road-fixing puzzles (Seoul's Cheonggyecheon overpass, NYC's 42nd Street closure, a congestion toll) plus a 2D physics toy where cutting the center string makes the hanging weight rise.
+5. **City puzzles & spring-string analog:** Three simulated puzzles (Seoul's Cheonggyecheon overpass, NYC's 42nd Street closure, a congestion toll) plus a 2D physics toy where cutting the center string makes the hanging weight rise.
 6. **Sandbox:** Toggle any road open or closed, then tweak traffic volume, shortcut time, and toll to compare Nash routing against the social optimum.
 
 ## Dev & build

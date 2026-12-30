@@ -26,6 +26,7 @@ export class SpringParadoxToy {
   private lastTime = 0;
   private isVisible = true;
   private prefersReducedMotion = false;
+  private needsDraw = true;
   private observer: IntersectionObserver | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private onStateChange?: (state: { isCut: boolean; weightCm: number; riseCm: number }) => void;
@@ -63,11 +64,13 @@ export class SpringParadoxToy {
       this.vB = 0;
       this.vW = 0;
       this.snipGap = 1;
+      this.needsDraw = false;
       this.draw();
     } else {
       this.vA = -190;
       this.vB = 80;
       this.vW = -120;
+      this.needsDraw = true;
     }
     this.emitState(true);
   }
@@ -83,11 +86,13 @@ export class SpringParadoxToy {
       this.vA = 0;
       this.vB = 0;
       this.vW = 0;
+      this.needsDraw = false;
       this.draw();
     } else {
       this.vA = 90;
       this.vB = -30;
       this.vW = 140;
+      this.needsDraw = true;
     }
     this.emitState(true);
   }
@@ -136,7 +141,9 @@ export class SpringParadoxToy {
 
     this.observer = new IntersectionObserver(
       (entries) => {
+        const wasVisible = this.isVisible;
         this.isVisible = entries[0]?.isIntersecting ?? true;
+        if (this.isVisible && !wasVisible) this.needsDraw = true;
       },
       { threshold: 0.02 }
     );
@@ -155,18 +162,41 @@ export class SpringParadoxToy {
       this.lastTime = now;
 
       if (this.isVisible) {
-        this.stepPhysics(dt);
-        this.draw();
+        const active = !this.prefersReducedMotion && this.stepPhysics(dt);
+        if (active || this.needsDraw) {
+          this.draw();
+          this.needsDraw = false;
+        }
       }
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);
   }
 
-  private stepPhysics(dt: number): void {
+  private stepPhysics(dt: number): boolean {
     const targetA = this.isCut ? this.L0 + this.loadFull * 0.5 : this.L0 + this.loadFull;
     const targetB = this.isCut ? this.Lsafe : targetA + this.Lc;
     const targetW = this.isCut ? targetA + this.Lsafe : targetB + this.L0 + this.loadFull;
+
+    const atRest =
+      Math.abs(this.yA - targetA) < 0.04 &&
+      Math.abs(this.vA) < 0.04 &&
+      Math.abs(this.yB - targetB) < 0.04 &&
+      Math.abs(this.vB) < 0.04 &&
+      Math.abs(this.yW - targetW) < 0.04 &&
+      Math.abs(this.vW) < 0.04 &&
+      this.snipFlash === 0 &&
+      (!this.isCut || this.snipGap >= 1);
+
+    if (atRest) {
+      this.yA = targetA;
+      this.yB = targetB;
+      this.yW = targetW;
+      this.vA = 0;
+      this.vB = 0;
+      this.vW = 0;
+      return false;
+    }
 
     const stiffness = 68;
     const damping = 9.2;
@@ -190,6 +220,7 @@ export class SpringParadoxToy {
     }
 
     this.emitState();
+    return true;
   }
 
   private drawSpring(
@@ -332,15 +363,14 @@ export class SpringParadoxToy {
     ctx.fillStyle = '#B8442F';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
-    ctx.fillText('BEFORE: 246 cm', this.width - 14, basePx + 5);
+    if (this.isCut) ctx.fillText('Start · 246 cm', this.width - 14, basePx + 5);
     ctx.restore();
 
     const pAy = cmToPx(this.yA);
     const pBy = cmToPx(this.yB);
     const pWy = cmToPx(this.yW);
 
-    const dist1 = Math.hypot(cx - colLeft, this.yW - this.yA);
-    const taut1 = this.isCut || dist1 >= this.Lsafe - 2;
+    const taut1 = this.isCut || this.yW - this.yA >= this.Lsafe - 2;
     const bow1 = taut1 ? 0 : -26;
     this.drawString(
       ctx,
@@ -353,8 +383,7 @@ export class SpringParadoxToy {
       taut1
     );
 
-    const dist2 = Math.hypot(colRight - colRight, this.yB);
-    const taut2 = this.isCut || dist2 >= this.Lsafe - 2;
+    const taut2 = this.isCut || this.yB >= this.Lsafe - 2;
     const bow2 = taut2 ? 0 : 28;
     this.drawString(
       ctx,
@@ -380,32 +409,6 @@ export class SpringParadoxToy {
       ctx.lineTo(colRight, pBy);
       ctx.stroke();
 
-      const midX = (colLeft + colRight) / 2;
-      const midY = (pAy + pBy) / 2;
-      ctx.fillStyle = '#FBE6E1';
-      ctx.strokeStyle = '#D94E34';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.roundRect(midX - 42, midY - 25, 84, 19, 4);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.strokeStyle = '#B83921';
-      ctx.lineWidth = 1.3;
-      const sx = midX - 32;
-      const sy = midY - 15.5;
-      ctx.beginPath();
-      ctx.moveTo(sx - 3, sy - 3);
-      ctx.lineTo(sx + 3, sy + 3);
-      ctx.moveTo(sx - 3, sy + 3);
-      ctx.lineTo(sx + 3, sy - 3);
-      ctx.stroke();
-
-      ctx.font = '700 9.5px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#B83921';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('SNIP ME', midX + 5, midY - 15);
       ctx.restore();
     } else {
       const dxEnd = 8 + this.snipGap * 10;

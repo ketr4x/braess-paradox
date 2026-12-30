@@ -16,6 +16,7 @@
   --amber-soft: #FBF1DF;
   --amber-border: #E5C283;
   --terracotta: #D94E34;
+  --terracotta-text: #B83921;
   --terracotta-soft: #FBE6E1;
   --terracotta-border: #E8A598;
   --slate-blue: #2C5270;
@@ -96,8 +97,8 @@ body {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    transition: none !important;
+    animation: none !important;
   }
 }
 
@@ -144,6 +145,7 @@ a:hover {
 
 button, input {
   font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .ui-icon {
@@ -154,6 +156,7 @@ button, input {
 
 button:focus-visible,
 input:focus-visible,
+summary:focus-visible,
 a:focus-visible {
   outline: 2.5px solid var(--slate-blue);
   outline-offset: 2px;

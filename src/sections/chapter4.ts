@@ -11,7 +11,6 @@ import { iconArrowRight, iconCheck, iconReset, iconScissors } from '../ui/icons'
 interface PuzzleDef {
   id: string;
   tabTitle: string;
-  cityYear: string;
   headline: string;
   brief: string;
   targetMaxTime: number;
@@ -84,7 +83,7 @@ function createSeoulNetwork(): TransitNetwork {
         id: 'NS',
         from: 'N',
         to: 'S',
-        label: 'Cheonggyecheon Overpass',
+        label: 'Overpass',
         a: 0,
         b: 2,
         formulaLabel: '2m overpass',
@@ -102,19 +101,19 @@ function createNYCNetwork(): TransitNetwork {
     destination: 'E',
     totalCars: 4000,
     nodes: [
-      { id: 'W', label: '8TH', sublabel: 'West Side', x: 0.09, y: 0.5, role: 'origin' },
-      { id: 'NW', label: '46W', sublabel: '46th & 7th', x: 0.37, y: 0.18, role: 'hub' },
-      { id: 'SW', label: '38W', sublabel: '38th & 7th', x: 0.37, y: 0.82, role: 'hub' },
-      { id: 'NE', label: '46E', sublabel: '46th & 6th', x: 0.65, y: 0.18, role: 'hub' },
-      { id: 'SE', label: '38E', sublabel: '38th & 6th', x: 0.65, y: 0.82, role: 'hub' },
-      { id: 'E', label: '5TH', sublabel: 'Midtown', x: 0.91, y: 0.5, role: 'destination' },
+      { id: 'W', label: '50TH', sublabel: 'Midtown N', x: 0.09, y: 0.5, role: 'origin' },
+      { id: 'NW', label: '42E', sublabel: '42nd & 5th', x: 0.37, y: 0.18, role: 'hub' },
+      { id: 'SW', label: '42W', sublabel: '42nd & 7th', x: 0.37, y: 0.82, role: 'hub' },
+      { id: 'NE', label: '40E', sublabel: '40th & 5th', x: 0.65, y: 0.18, role: 'hub' },
+      { id: 'SE', label: '40W', sublabel: '40th & 7th', x: 0.65, y: 0.82, role: 'hub' },
+      { id: 'E', label: '34TH', sublabel: 'Herald Sq', x: 0.91, y: 0.5, role: 'destination' },
     ],
     edges: [
       {
         id: 'WNW',
         from: 'W',
         to: 'NW',
-        label: '46th Ramp',
+        label: '5th Ave North',
         a: 1 / 100,
         b: 0,
         formulaLabel: 'T/100',
@@ -126,7 +125,7 @@ function createNYCNetwork(): TransitNetwork {
         id: 'WSW',
         from: 'W',
         to: 'SW',
-        label: '38th Ave',
+        label: '7th Ave North',
         a: 0,
         b: 44,
         formulaLabel: '44m',
@@ -138,7 +137,7 @@ function createNYCNetwork(): TransitNetwork {
         id: 'NWNE',
         from: 'NW',
         to: 'NE',
-        label: '46th St',
+        label: '5th Ave Mid',
         a: 0,
         b: 22,
         formulaLabel: '22m',
@@ -150,7 +149,7 @@ function createNYCNetwork(): TransitNetwork {
         id: 'SWSE',
         from: 'SW',
         to: 'SE',
-        label: '38th St',
+        label: '7th Ave Mid',
         a: 1 / 200,
         b: 0,
         formulaLabel: 'T/200',
@@ -162,7 +161,7 @@ function createNYCNetwork(): TransitNetwork {
         id: 'NEE',
         from: 'NE',
         to: 'E',
-        label: 'East 46th',
+        label: '5th Ave South',
         a: 0,
         b: 22,
         formulaLabel: '22m',
@@ -174,7 +173,7 @@ function createNYCNetwork(): TransitNetwork {
         id: 'SEE',
         from: 'SE',
         to: 'E',
-        label: 'East 38th',
+        label: '7th Ave South',
         a: 1 / 200,
         b: 0,
         formulaLabel: 'T/200',
@@ -186,7 +185,7 @@ function createNYCNetwork(): TransitNetwork {
         id: '42W',
         from: 'NW',
         to: 'SW',
-        label: '42nd St West',
+        label: '42nd St',
         a: 0,
         b: 1,
         formulaLabel: '1m cut',
@@ -198,7 +197,7 @@ function createNYCNetwork(): TransitNetwork {
         id: '42E',
         from: 'NE',
         to: 'SE',
-        label: '42nd St East',
+        label: '40th St',
         a: 0,
         b: 1,
         formulaLabel: '1m cut',
@@ -213,41 +212,32 @@ function createNYCNetwork(): TransitNetwork {
 const PUZZLES: PuzzleDef[] = [
   {
     id: 'seoul',
-    tabTitle: '1 · Seoul (2003)',
-    cityYear: 'SEOUL · CHEONGGYECHEON',
-    headline: "Seoul's Cheonggyecheon Overpass",
-    brief:
-      'Downtown Seoul is stuck at 82.0 min. Click any road on the map to demolish or reopen it. Target: cut average commute to ≤ 66.0 min.',
+    tabTitle: 'Seoul',
+    headline: 'Across central Seoul',
+    brief: 'Select a road on the map to close it and shorten the trip from west to east.',
     targetMaxTime: 66.0,
     mode: 'toggle-roads',
-    solvedNote:
-      'In 2003, Seoul tore down the elevated Cheonggyecheon highway (168,000 cars/day) and restored a 6-km urban river park. Commuters spread out and city speeds improved.',
+    solvedNote: 'Seoul removed an elevated highway to <a href="https://www.sciencedirect.com/science/article/pii/S0967070X12000108">restore the Cheonggyecheon stream</a>; in the real city many drivers also shifted to the subway. In this model, removing the overpass splits traffic between the two crossings.',
     buildNetwork: createSeoulNetwork,
   },
   {
     id: 'nyc',
-    tabTitle: '2 · NYC 42nd St (1990)',
-    cityYear: 'NEW YORK · MIDTOWN GRID',
-    headline: "NYC's 42nd Street Closure",
-    brief:
-      'Midtown crawls at 81.0 min across a 2-block grid. Click streets to close the right crosstown shortcuts (careful: closing just one still leaves a detour!). Target: ≤ 65.0 min.',
+    tabTitle: 'New York',
+    headline: 'Down Midtown',
+    brief: 'Select streets on the map to close them and reach the target. You can close more than one.',
     targetMaxTime: 65.0,
     mode: 'toggle-roads',
-    solvedNote:
-      'On Earth Day 1990, NYC closed 42nd Street despite headlines predicting "Doomsday." Instead, traffic flowed faster across Midtown!',
+    solvedNote: 'In April 1990, New York closed 42nd Street to traffic for Earth Day, an episode <a href="https://www.nytimes.com/1990/12/25/health/what-if-they-closed-42d-street-and-nobody-noticed.html">Gina Kolata linked to Braess’s paradox</a>. Here, closing the two crosstown links keeps drivers from piling onto both bottlenecks.',
     buildNetwork: createNYCNetwork,
   },
   {
     id: 'toll',
-    tabTitle: '3 · Congestion Toll',
-    cityYear: 'PRICING LAB · PIGOUVIAN TOLL',
-    headline: 'Fix Traffic Without a Bulldozer',
-    brief:
-      'The mayor refuses to demolish the 0-minute bridge. Keep it open, and dial in the congestion toll (in equivalent minutes) so selfish drivers self-organize to an actual drive time of ≤ 65.0 min!',
-    targetMaxTime: 65.05,
+    tabTitle: 'Toll',
+    headline: 'Beat closing the shortcut',
+    brief: 'Drivers treat the toll like extra minutes when choosing a route. Can you get average driving time below 65 minutes without closing the shortcut?',
+    targetMaxTime: 64.7,
     mode: 'toll',
-    solvedNote:
-      'A well-tuned congestion toll changes selfish incentives without concrete demolition. Bonus: at a 22.5-min toll, actual average drive time hits 64.7 min, even faster than closing the bridge.',
+    solvedNote: '',
     buildNetwork: () => createClassicDiamond({ totalCars: 4000, shortcutOpen: true, shortcutTime: 0, shortcutToll: 0 }),
   },
 ];
@@ -255,82 +245,59 @@ const PUZZLES: PuzzleDef[] = [
 export function renderChapter4(): string {
   const tabsHtml = PUZZLES.map(
     (p, i) => `
-      <button type="button" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}" class="puzzle-tab${i === 0 ? ' is-active' : ''}" data-puzzle-id="${p.id}">
+      <button type="button" aria-pressed="${i === 0 ? 'true' : 'false'}" class="puzzle-tab${i === 0 ? ' is-active' : ''}" data-puzzle-id="${p.id}">
         <span>${p.tabTitle}</span>
-        <span class="solved-check" id="puzzle-check-${p.id}" style="display:none;" aria-label="Solved">${iconCheck}</span>
+        <span class="solved-check" id="puzzle-check-${p.id}" role="img" style="display:none;" aria-label="Solved">${iconCheck}</span>
       </button>`
   ).join('');
 
   return `
     <section class="chapter-section" id="ch4">
       <div class="chapter-divider">
-        <span class="chapter-tag">
-          <span class="transit-bullet is-sage">4</span>
-          Chapter Four · Real Cities &amp; Physics
-        </span>
+        <span class="transit-bullet is-sage">4</span>
       </div>
 
       <div class="prose-col">
-        <h2 class="chapter-title">Demolish a Road to Fix the City</h2>
-        <p class="chapter-lead">
-          Braess's Paradox shows up on real asphalt, not only on blackboards. Cities from Stuttgart
-          to New York to Seoul have run into it when a bridge closed for repairs or an elevated
-          highway came down for a park, and traffic actually moved <em>faster</em>.
-        </p>
-        <p>
-          Put on your Chief Transit Planner badge. Solve all three real-world inspired city puzzles
-          below by clicking roads directly on the blueprint (or pricing a toll) to hit each city's
-          commute target.
-        </p>
+        <h2 class="chapter-title">Can removing a road help?</h2>
+        <p>Braess’s idea soon showed up on real streets. In 1969, after Stuttgart built new roads
+          downtown, traffic did not improve until part of a new street was closed again. Seoul’s
+          Cheonggyecheon highway removal (where many drivers also switched to the subway) and
+          New York’s 1990 Earth Day closure of 42nd Street became the best-known later examples.</p>
+        <p>The first two puzzles below are simplified models inspired by Seoul and Midtown
+          Manhattan. The third tries a fix that keeps every road open. The commute times come from
+          the simulation. Real drivers can also take transit, leave earlier, or skip the trip, so
+          these maps show the route-choice effect on its own.</p>
       </div>
 
       <div class="plate-col">
         <div class="transit-plate">
-          <div class="plate-header">
-            <span class="plate-code">
-              <span class="plate-code-dot is-alert" id="ch4-dot"></span>
-              <span>PLATE 04 · CITY PLANNER LAB · <span id="ch4-city-code">SEOUL · CHEONGGYECHEON</span></span>
-            </span>
-            <div class="plate-metrics">
-              <span class="metric-pill is-terracotta" id="ch4-time-pill">
-                Actual Commute: <strong>82.0 min</strong>
-              </span>
-              <span class="metric-pill" id="ch4-target-pill">
-                Target: <strong>≤ 66.0 min</strong>
-              </span>
-              <span class="metric-pill" id="ch4-solved-count">
-                Solved: <strong>0 / 3</strong>
-              </span>
-            </div>
-          </div>
-
-          <div class="puzzle-tabs" role="tablist" aria-label="City planner puzzles">
+          <div class="puzzle-tabs" role="group" aria-label="Choose a puzzle">
             ${tabsHtml}
+            <span id="ch4-solved-count"></span>
           </div>
-
           <div class="puzzle-brief">
             <div class="puzzle-brief-copy">
-              <h3 id="ch4-puzzle-title">Seoul's Cheonggyecheon Overpass</h3>
-              <p id="ch4-puzzle-brief">
-                Downtown Seoul is stuck at 82.0 min. Click any road on the map to demolish or reopen it. Target: cut average commute to ≤ 66.0 min.
-              </p>
+              <h3 id="ch4-puzzle-title"></h3>
+              <p id="ch4-puzzle-brief"></p>
             </div>
-            <div class="transit-stamp" id="ch4-stamp">APPROVED · FLOW RESTORED</div>
+            <div class="puzzle-times">
+              <span id="ch4-time-pill"></span>
+              <span id="ch4-target-pill"></span>
+            </div>
           </div>
 
-          <div class="plate-canvas-stage" style="height: 330px;">
-            <canvas id="ch4-canvas" aria-label="Interactive city planner puzzle network"></canvas>
+          <div class="plate-canvas-stage">
+            <canvas id="ch4-canvas" aria-label="Puzzle map: click a road to close or reopen it"></canvas>
           </div>
-
-          <div class="puzzle-road-bar" id="ch4-road-bar" role="group" aria-label="Toggle individual city roads"></div>
 
           <div class="plate-controls" id="ch4-controls">
-            <div id="ch4-toggle-hint" style="font-size: 13.5px; color: var(--ink-muted);">
-              Click any road on the map or use the street toggles above to close or reopen it.
-            </div>
+            <details class="road-options" id="ch4-road-options">
+              <summary>Open or close roads by name</summary>
+              <div class="puzzle-road-bar" id="ch4-road-bar" role="group" aria-label="Toggle individual city roads"></div>
+            </details>
             <div class="slider-group" id="ch4-toll-wrap" style="display: none;">
               <div class="slider-label-row">
-                <label for="ch4-toll-slider">Express Shortcut Congestion Toll (equivalent min)</label>
+                <label for="ch4-toll-slider">Toll in equivalent minutes</label>
                 <span class="slider-value" id="ch4-toll-value">0.0 min</span>
               </div>
               <input
@@ -346,104 +313,58 @@ export function renderChapter4(): string {
 
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
               <button type="button" class="mech-btn is-subtle" id="ch4-reset-btn">
-                ${iconReset}<span>Reset City</span>
+                ${iconReset}<span>Reset</span>
               </button>
               <button type="button" class="mech-btn is-sage" id="ch4-next-btn" style="display: none;">
-                <span>Next Puzzle</span>${iconArrowRight}
+                <span>Next puzzle</span>${iconArrowRight}
               </button>
             </div>
           </div>
 
           <div class="plate-footer-bar">
-            <span id="ch4-feedback" aria-live="polite">
-              Status: Overpass is pulling commuters onto both narrow river crossings.
-            </span>
+            <span id="ch4-feedback" aria-live="polite"></span>
           </div>
         </div>
       </div>
 
-      <!-- Bonus Mechanical Analog -->
-      <div class="prose-col" style="margin-top: 52px;">
-        <h3 style="font-size: 1.65rem; margin-bottom: 12px;">
-          It Even Works With Springs
-        </h3>
-        <p>
-          If Braess's Paradox still sounds like a quirk of human psychology, look at what plain
-          Newtonian mechanics does. In 1991, Joel Cohen and Paul Horowitz published a paper in
-          <em>Nature</em> showing that <strong>ordinary springs</strong> fall into the exact same
-          trap.
-        </p>
-        <p>
-          Below, a 10 kg weight hangs from two identical elastic springs connected in series by a
-          taut red center string, while two loose safety strings droop idly on the sides. Click
-          <strong>Snip the Middle String</strong> to remove a load-bearing support, then watch which
-          way the weight moves.
-        </p>
+      <div class="prose-col">
+        <p>The toll works without closing anything. A <em>congestion toll</em> lets anyone use the
+          shortcut, while making each driver pay for the extra delay they add to the drivers behind
+          them. Priced right, only some commuters use the shortcut, and the average drive beats
+          closing the road altogether.</p>
       </div>
 
-      <div class="plate-col">
-        <div class="transit-plate">
-          <div class="plate-header">
-            <span class="plate-code">
-              <span class="plate-code-dot is-alert" id="spring-dot"></span>
-              PLATE 04B · MECHANICAL ANALOG · COHEN &amp; HOROWITZ (1991)
-            </span>
-            <div class="plate-metrics">
-              <span class="metric-pill" id="spring-height-pill">
-                Weight Drop: <strong>246 cm</strong>
-              </span>
-              <span class="metric-pill is-sage" id="spring-rise-pill">
-                Rise: <strong>0 cm</strong>
-              </span>
-            </div>
-          </div>
-
-          <div class="spring-grid">
-            <div class="spring-stage">
-              <canvas id="spring-canvas" aria-label="Interactive spring and string Braess paradox physics toy"></canvas>
-            </div>
-
-            <div class="spring-panel">
-              <div>
-                <div class="clock-eyebrow" style="margin-bottom: 6px;">Mechanical Setup</div>
-                <p style="font-size: 14px; color: var(--ink-muted); margin-bottom: 12px;" id="spring-explain">
-                  Right now, the red center string forces both springs to pull <strong>in series</strong>:
-                  each spring carries the full 10 kg load and stretches 100 cm, dropping the weight down
-                  to <strong>246 cm</strong> while the safety strings hang slack.
-                </p>
-                <div class="prose-note" style="margin: 0; font-size: 13px; padding: 10px 12px;">
-                  <strong>Why it's Braess's Paradox:</strong> Tension behaves like traffic. Cutting
-                  the center string puts the springs <strong>in parallel</strong> (5 kg per spring
-                  instead of 10 kg), so each spring stretches half as far and pulls the weight
-                  <strong>+40 cm higher</strong>.
-                </div>
-              </div>
-
-              <div style="display: flex; flex-direction: column; gap: 8px;">
-                <button type="button" class="mech-btn is-primary" id="spring-snip-btn">
-                  ${iconScissors}<span>Snip the Middle String</span>
-                </button>
-              </div>
-            </div>
-          </div>
+      <aside class="spring-grid plate-col" aria-labelledby="spring-title">
+        <div class="spring-stage">
+          <canvas id="spring-canvas" aria-label="Two springs joined by a red string carry a 10 kg weight"></canvas>
         </div>
-      </div>
+        <div class="spring-panel">
+          <h3 id="spring-title">The same paradox, in springs</h3>
+          <div class="spring-intro">
+            <p>In 1991, Joel Cohen and Paul Horowitz showed in <em>Nature</em> that plain
+              mechanics has the same paradox. Here, a 10 kg weight hangs from two identical
+              springs linked <strong>in series</strong> by a taut red string, so each spring
+              carries the full 10 kg while two side strings hang slack.</p>
+            <p>If you cut the red string, will the weight drop or rise?</p>
+          </div>
+          <div id="spring-height" class="mono"></div>
+          <button type="button" class="mech-btn is-primary" id="spring-snip-btn"></button>
+          <div id="spring-explain" class="spring-explain" aria-live="polite"></div>
+        </div>
+      </aside>
     </section>
   `;
 }
 
 export function initChapter4(): void {
   const canvasEl = document.getElementById('ch4-canvas') as HTMLCanvasElement | null;
-  const cityCodeEl = document.getElementById('ch4-city-code');
   const titleEl = document.getElementById('ch4-puzzle-title');
   const briefEl = document.getElementById('ch4-puzzle-brief');
   const timePill = document.getElementById('ch4-time-pill');
   const targetPill = document.getElementById('ch4-target-pill');
   const solvedCountEl = document.getElementById('ch4-solved-count');
-  const stampEl = document.getElementById('ch4-stamp');
   const feedbackEl = document.getElementById('ch4-feedback');
-  const dotEl = document.getElementById('ch4-dot');
-  const toggleHintEl = document.getElementById('ch4-toggle-hint');
+  const roadOptions = document.querySelector<HTMLDetailsElement>('#ch4-road-options');
   const roadBarEl = document.getElementById('ch4-road-bar');
   const tollWrap = document.getElementById('ch4-toll-wrap');
   const tollSlider = document.getElementById('ch4-toll-slider') as HTMLInputElement | null;
@@ -454,6 +375,7 @@ export function initChapter4(): void {
   if (!canvasEl) return;
 
   let activeIdx = 0;
+  let renderedPuzzleId = '';
   let network = PUZZLES[0].buildNetwork();
   const solvedIds = new Set<string>();
 
@@ -461,8 +383,8 @@ export function initChapter4(): void {
 
   const view = new TransitNetworkCanvas(canvasEl, network, solveCurrent(), {
     height: 330,
-    showFormulas: true,
-    showFlowCounts: true,
+    showFormulas: false,
+    showFlowCounts: false,
     isEdgeInteractive: () => PUZZLES[activeIdx].mode === 'toggle-roads',
     onEdgeClick: (edge: RoadEdge) => {
       const puzzle = PUZZLES[activeIdx];
@@ -476,20 +398,23 @@ export function initChapter4(): void {
     if (!roadBarEl) return;
     const puzzle = PUZZLES[activeIdx];
     if (puzzle.mode !== 'toggle-roads') {
+      renderedPuzzleId = '';
       roadBarEl.style.display = 'none';
       roadBarEl.innerHTML = '';
       return;
     }
     roadBarEl.style.display = 'flex';
-    const existing = roadBarEl.querySelectorAll<HTMLButtonElement>('[data-puzzle-edge]');
-    if (existing.length !== network.edges.length) {
-      roadBarEl.innerHTML = `<span class="puzzle-road-bar-label">Streets:</span>${network.edges
+    if (renderedPuzzleId !== puzzle.id) {
+      renderedPuzzleId = puzzle.id;
+      roadBarEl.innerHTML = network.edges
         .map(
           (e) =>
-            `<button type="button" class="puzzle-road-chip" data-puzzle-edge="${e.id}" aria-pressed="${e.open}"><span class="chip-dot" aria-hidden="true"></span><span>${e.label}</span></button>`
+            `<button type="button" class="puzzle-road-chip" data-puzzle-edge="${e.id}" aria-pressed="${e.open}"><span>${e.label}</span><span>${e.open ? 'Open' : 'Closed'}</span></button>`
         )
-        .join('')}`;
+        .join('');
       roadBarEl.querySelectorAll<HTMLButtonElement>('[data-puzzle-edge]').forEach((btn) => {
+        btn.addEventListener('focus', () => view.setSelectedEdge(btn.dataset.puzzleEdge ?? null));
+        btn.addEventListener('blur', () => view.setSelectedEdge(null));
         btn.addEventListener('click', () => {
           const edge = network.edges.find((e) => e.id === btn.dataset.puzzleEdge);
           if (!edge) return;
@@ -503,23 +428,25 @@ export function initChapter4(): void {
       if (!edge) return;
       btn.classList.toggle('is-closed', !edge.open);
       btn.setAttribute('aria-pressed', String(edge.open));
+      const status = btn.lastElementChild;
+      if (status) status.textContent = edge.open ? 'Open' : 'Closed';
     });
   };
 
   const refreshPuzzle = () => {
     const puzzle = PUZZLES[activeIdx];
     const res = solveCurrent();
+    canvasEl.classList.toggle('is-grid-map', puzzle.id === 'nyc');
     view.setState(network, res);
     syncRoadChips();
 
-    if (cityCodeEl) cityCodeEl.textContent = puzzle.cityYear;
     if (titleEl) titleEl.textContent = puzzle.headline;
     if (briefEl) briefEl.textContent = puzzle.brief;
-    if (targetPill) targetPill.innerHTML = `Target: <strong>≤ ${Math.floor(puzzle.targetMaxTime)}.0 min</strong>`;
+    if (targetPill) targetPill.textContent = `Target ≤ ${puzzle.targetMaxTime} min`;
 
     const isConnected = res.connected;
     const avg = res.avgTravelTime;
-    const solved = isConnected && avg <= puzzle.targetMaxTime;
+    const solved = isConnected && Number(avg.toFixed(1)) <= puzzle.targetMaxTime;
 
     if (solved) {
       solvedIds.add(puzzle.id);
@@ -527,31 +454,11 @@ export function initChapter4(): void {
       if (chk) chk.style.display = 'inline-flex';
     }
 
-    if (solvedCountEl) {
-      solvedCountEl.innerHTML = `Solved: <strong>${solvedIds.size} / ${PUZZLES.length}</strong>`;
-      solvedCountEl.className =
-        solvedIds.size === PUZZLES.length ? 'metric-pill is-sage' : 'metric-pill';
-    }
-
+    if (solvedCountEl) solvedCountEl.textContent = `${solvedIds.size} of ${PUZZLES.length} solved`;
     if (timePill) {
-      if (!isConnected) {
-        timePill.innerHTML = `Actual Commute: <strong>DISCONNECTED</strong>`;
-        timePill.className = 'metric-pill is-terracotta';
-      } else {
-        timePill.innerHTML = `Actual Commute: <strong>${avg.toFixed(1)} min</strong>`;
-        timePill.className = solved
-          ? 'metric-pill is-sage'
-          : avg < 74
-          ? 'metric-pill is-amber'
-          : 'metric-pill is-terracotta';
-      }
+      timePill.textContent = isConnected ? `${avg.toFixed(1)} min` : 'No route';
+      timePill.classList.toggle('is-solved', solved);
     }
-
-    if (dotEl) {
-      dotEl.className = solved ? 'plate-code-dot' : 'plate-code-dot is-alert';
-    }
-
-    stampEl?.classList.toggle('is-visible', solved);
 
     if (nextBtn) {
       nextBtn.style.display = solved && activeIdx < PUZZLES.length - 1 ? 'inline-flex' : 'none';
@@ -559,32 +466,24 @@ export function initChapter4(): void {
 
     if (feedbackEl) {
       if (!isConnected) {
-        feedbackEl.innerHTML =
-          '<strong>Oops!</strong> You cut off every route to downtown. Reopen a street to reconnect commuters.';
+        feedbackEl.textContent = 'No route connects the two sides. Reopen a road to continue.';
       } else if (solved) {
-        feedbackEl.innerHTML = `<strong>Solved (${avg.toFixed(1)} min)!</strong> ${puzzle.solvedNote}`;
-      } else if (puzzle.id === 'nyc') {
-        const wClosed = !network.edges.find((e) => e.id === '42W')?.open;
-        const eClosed = !network.edges.find((e) => e.id === '42E')?.open;
-        if (wClosed !== eClosed) {
-          feedbackEl.innerHTML =
-            avg < 79
-              ? `<strong>Getting closer (${avg.toFixed(1)} min)!</strong> Commuters are still cutting across East 42nd Street. Close both crosstown cuts.`
-              : `<strong>One down, one to go (still ${avg.toFixed(1)} min).</strong> Everyone is still funneling through West 42nd Street. Close both crosstown cuts.`;
+        if (puzzle.mode === 'toll') {
+          const toll = network.edges.find((e) => e.id === 'AB')?.toll ?? 0;
+          const abFlow = Math.round(res.edgeFlows.AB ?? 0);
+          feedbackEl.innerHTML = `<strong>Target reached.</strong> At a toll of ${toll.toFixed(1)} min, ${abFlow.toLocaleString()} drivers still use the shortcut and the average drive drops to ${avg.toFixed(1)} min. At the 22.5-minute optimum, each bridge carries 2,250 cars, so one more driver adds 22.5 minutes of delay across the others.`;
         } else {
-          feedbackEl.textContent =
-            'Hint: Look at the two vertical 1-minute crosstown shortcuts on 42nd Street.';
+          feedbackEl.innerHTML = `<strong>Target reached.</strong> ${puzzle.solvedNote}`;
         }
-      } else if (puzzle.id === 'toll') {
-        const toll = network.edges.find((e) => e.id === 'AB')?.toll ?? 0;
-        const abFlow = Math.round(res.edgeFlows['AB'] ?? 0);
-        feedbackEl.innerHTML =
-          toll < 5.5
-            ? `At <strong>${toll.toFixed(1)}m toll</strong>, all 4,000 drivers still crowd the shortcut (${avg.toFixed(1)} min). Keep raising the toll!`
-            : `At <strong>${toll.toFixed(1)}m toll</strong>, ${abFlow.toLocaleString()} drivers still use the shortcut (avg drive: ${avg.toFixed(1)} min). Push a little higher!`;
+      } else if (puzzle.mode === 'toll') {
+        const abFlow = Math.round(res.edgeFlows.AB ?? 0);
+        feedbackEl.textContent = abFlow === 0
+          ? 'A toll that high empties the shortcut completely (65.0 min). Try a slightly lower toll to beat 65 minutes.'
+          : `${abFlow.toLocaleString()} drivers use the shortcut. The clock measures driving time only.`;
       } else {
-        feedbackEl.textContent =
-          'Hint: Click the central Cheonggyecheon Overpass (N → S) to see what happens when it is demolished.';
+        const closed = network.edges.filter(edge => !edge.open).length;
+        feedbackEl.textContent = closed ? `${closed} ${closed === 1 ? 'road' : 'roads'} closed. You’re ${(avg - puzzle.targetMaxTime).toFixed(1)} minutes above the target.`
+          : 'Select a road on the map to close it. Select it again to reopen it.';
       }
     }
   };
@@ -597,11 +496,12 @@ export function initChapter4(): void {
     document.querySelectorAll<HTMLButtonElement>('.puzzle-tab').forEach((btn, i) => {
       const isSelected = i === idx;
       btn.classList.toggle('is-active', isSelected);
-      btn.setAttribute('aria-selected', String(isSelected));
+      btn.setAttribute('aria-pressed', String(isSelected));
     });
 
-    if (toggleHintEl) {
-      toggleHintEl.style.display = puzzle.mode === 'toggle-roads' ? 'block' : 'none';
+    if (roadOptions) {
+      roadOptions.open = false;
+      roadOptions.hidden = puzzle.mode !== 'toggle-roads';
     }
     if (tollWrap) {
       tollWrap.style.display = puzzle.mode === 'toll' ? 'flex' : 'none';
@@ -636,40 +536,30 @@ export function initChapter4(): void {
 
   const springCanvas = document.getElementById('spring-canvas') as HTMLCanvasElement | null;
   const snipBtn = document.getElementById('spring-snip-btn') as HTMLButtonElement | null;
-  const heightPill = document.getElementById('spring-height-pill');
-  const risePill = document.getElementById('spring-rise-pill');
-  const explainEl = document.getElementById('spring-explain');
-  const springDot = document.getElementById('spring-dot');
+  const height = document.getElementById('spring-height');
+  const explanation = document.getElementById('spring-explain');
 
   if (springCanvas && snipBtn) {
-    const toy = new SpringParadoxToy(springCanvas, ({ isCut, weightCm, riseCm }) => {
-      if (heightPill) {
-        heightPill.innerHTML = `Weight Drop: <strong>${weightCm} cm</strong>`;
-      }
-      if (risePill) {
-        const sign = riseCm > 0 ? '+' : '';
-        risePill.innerHTML = `Rise: <strong>${sign}${riseCm} cm</strong>`;
-        risePill.className = riseCm > 8 ? 'metric-pill is-sage' : 'metric-pill';
-      }
-      if (springDot) {
-        springDot.className = isCut ? 'plate-code-dot' : 'plate-code-dot is-alert';
-      }
-      if (isCut) {
-        snipBtn.innerHTML = `${iconReset}<span>Re-tie Middle String</span>`;
-        snipBtn.classList.remove('is-primary');
-        snipBtn.classList.add('is-sage');
-        if (explainEl) {
-          explainEl.innerHTML =
-            'Cutting the middle string pulled both safety strings taut and split the 10 kg load 50/50 across the two springs in <strong>parallel</strong>, lifting the weight <strong>+40 cm higher</strong>.';
-        }
-      } else {
-        snipBtn.innerHTML = `${iconScissors}<span>Snip the Middle String</span>`;
-        snipBtn.classList.remove('is-sage');
-        snipBtn.classList.add('is-primary');
-        if (explainEl) {
-          explainEl.innerHTML =
-            'Right now, the red center string forces both springs to pull <strong>in series</strong>: each spring carries the full 10 kg load and stretches 100 cm, dropping the weight down to <strong>246 cm</strong> while the safety strings hang slack.';
-        }
+    let wasCut: boolean | undefined;
+    const toy = new SpringParadoxToy(springCanvas, ({ isCut, weightCm }) => {
+      if (height) height.textContent = `${weightCm} cm below the support`;
+      if (isCut === wasCut) return;
+      wasCut = isCut;
+      snipBtn.innerHTML = isCut ? `${iconReset}<span>Retie the string</span>`
+        : `${iconScissors}<span>Cut the red string</span>`;
+      snipBtn.classList.toggle('is-primary', !isCut);
+      snipBtn.classList.toggle('is-ink', isCut);
+      if (explanation) {
+        explanation.innerHTML = isCut
+          ? `<p>The weight settles <strong>40 cm higher</strong> (206 cm instead of 246 cm).
+              Without the red link, the side strings pull tight and put the springs <strong>in parallel</strong>:
+              each now carries 5 kg instead of 10 kg, so each stretches half as far.</p>
+             <p>Each spring acts like a narrow bridge whose delay grows with load. The fixed-length
+              side strings act like the 45-minute highways, the red center string is the shortcut,
+              and the weight’s distance below the support is the commute time. Cutting the red
+              string splits the load between two paths, just as closing the shortcut split
+              traffic.</p>`
+          : '';
       }
     });
 

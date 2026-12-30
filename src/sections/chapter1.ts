@@ -11,69 +11,41 @@ export function renderChapter1(): string {
   return `
     <section class="chapter-section" id="ch1">
       <div class="chapter-divider">
-        <span class="chapter-tag">
-          <span class="transit-bullet is-sage">1</span>
-          Chapter One · The Two-Route City
-        </span>
+        <span class="transit-bullet is-sage">1</span>
       </div>
 
       <div class="prose-col">
-        <h2 class="chapter-title">How Selfish Drivers Find Balance</h2>
-        <p class="chapter-lead">
-          Before we break traffic, let's see why it usually works. Imagine a small commuter town
-          where <strong>4,000 drivers</strong> leave <strong>HOME</strong> at 8:00 AM sharp, all
-          heading to <strong>WORK</strong>.
-        </p>
-        <p>
-          They have two mirror-image routes across town, each combining one <strong>wide six-lane
-          highway</strong> (always a steady <span class="inline-chip">45 min</span>, no matter how
-          many cars use it) and one <strong>narrow river bridge</strong> whose travel time grows
-          with congestion: <span class="inline-chip">T / 100 min</span> for <span class="mono">T</span>
-          cars. Put 1,000 cars on a bridge and it takes 10 minutes; cram 4,000 cars onto it and it
-          crawls to 40 minutes.
-        </p>
-        <p>
-          Drag the split slider below to send more commuters North or South, or switch on
-          <strong>Let Drivers Decide</strong> to watch commuters balance the network on their own.
-          Click or hover any road to inspect its math.
-        </p>
+        <h2 class="chapter-title">Why traffic balances itself</h2>
+        <p>Start without the shortcut. Each morning, <strong>4,000 drivers</strong> leave
+          <strong>HOME</strong> for <strong>WORK</strong>, and they can take either of two routes
+          that mirror each other.</p>
+        <p>Each route has one wide highway and one narrow river bridge. The highway always takes
+          <strong>45 minutes</strong>, however many cars use it. The bridge slows down linearly with
+          traffic: <strong>1 minute for every 100 cars</strong>. With 1,000 cars on it, a bridge
+          takes 10 minutes. With all 4,000, it takes 40.</p>
+        <p>Right now, 3,200 drivers are headed north and only 800 south. Which route would you pick?
+          Drag the slider to change the split, or select a road to see how its time is worked out.
+          Then turn on <strong>Let drivers decide</strong>.</p>
       </div>
 
-      <div class="plate-col">
-        <div class="transit-plate">
-          <div class="plate-header">
-            <span class="plate-code">
-              <span class="plate-code-dot" id="ch1-dot"></span>
-              PLATE 01 · SELFISH EQUILIBRIUM · 2 ROUTES
-            </span>
-            <div class="plate-metrics">
-              <span class="metric-pill" id="ch1-top-pill">
-                North: <strong>65.0 min</strong>
-              </span>
-              <span class="metric-pill" id="ch1-bot-pill">
-                South: <strong>65.0 min</strong>
-              </span>
-              <span class="metric-pill is-sage" id="ch1-avg-pill">
-                Avg: <strong>65.0 min</strong>
-              </span>
-            </div>
+      <div class="prose-col">
+        <div class="inline-experiment">
+          <div class="plate-canvas-stage">
+            <canvas id="ch1-canvas" aria-label="Two routes from Home to Work, each with a highway and a bridge"></canvas>
           </div>
 
           <div class="inspector-strip" id="ch1-inspector">
-            <span>
-              <strong>Road Inspector:</strong> Hover or click any road segment to inspect its formula and live traffic.
-            </span>
-            <span class="inspector-formula" id="ch1-inspector-formula">N = 4,000 commuters</span>
+            <span id="ch1-inspector-text" aria-live="polite"></span>
+            <span class="inspector-formula" id="ch1-inspector-formula" aria-live="polite"></span>
+            <details class="road-options" id="ch1-road-options">
+              <summary>Inspect a road by name</summary>
+              <div class="puzzle-road-bar" id="ch1-road-bar" role="group" aria-label="Select a road to inspect its travel time calculation"></div>
+            </details>
           </div>
-
-          <div class="plate-canvas-stage" style="height: 310px;">
-            <canvas id="ch1-canvas" aria-label="Chapter 1 two-route traffic equilibrium diagram"></canvas>
-          </div>
-
           <div class="plate-controls">
             <div class="slider-group">
               <div class="slider-label-row">
-                <label for="ch1-split-slider">Route Split (North vs. South)</label>
+                <label for="ch1-split-slider">Drivers going north</label>
                 <span class="slider-value" id="ch1-split-value">3,200 North · 800 South</span>
               </div>
               <input
@@ -95,35 +67,25 @@ export function renderChapter1(): string {
                 aria-pressed="false"
               >
                 <span class="lever-track"><span class="lever-knob"></span></span>
-                <span>Let Drivers Decide</span>
+                <span>Let drivers decide</span>
               </button>
               <button type="button" class="mech-btn is-subtle" id="ch1-unbalance-btn">
-                Jam North (85 / 15)
+                Make it lopsided
               </button>
             </div>
           </div>
 
           <div class="plate-footer-bar">
-            <span id="ch1-status-text" aria-live="polite">
-              North is crowded (<strong>77 min</strong>) while South zips by (<strong>53 min</strong>). Flip "Let Drivers Decide" to watch commuters switch!
-            </span>
-            <span class="mono" style="font-size: 12px;" id="ch1-eq-tag">UNBALANCED</span>
+            <span id="ch1-status-text" aria-live="polite"></span>
           </div>
         </div>
-      </div>
-
-      <div class="prose-col">
-        <div class="prose-note is-good">
-          <strong>Nash Equilibrium (in plain English):</strong> At a 2,000 / 2,000 split, both
-          routes take exactly <strong>65 minutes</strong> (<span class="mono">2000/100 + 45</span>).
-          No driver gains anything by switching, since moving to the other bridge only slows it down.
-          Nobody planned this, yet pure self-interest landed on the <em>fastest possible</em> split
-          for the whole town.
-        </div>
-        <p>
-          It feels reassuring, right? Free choice + more asphalt should always make cities faster.
-          Which brings us to the mayor's big ribbon-cutting ceremony.
-        </p>
+        <p>Whenever one route is faster, a few commuters switch over. Each switcher slows their new
+          bridge slightly and eases the old one until both routes tie at 2,000 cars and
+          <strong>20 + 45 = 65 minutes</strong>.</p>
+        <p>At that even split, no driver can save time by switching alone. Game theorists call a
+          point like this a <em>Nash equilibrium</em>. In this network, what is best for each driver
+          is also best for the group: nobody coordinates, and the crowd still ends up with the
+          lowest average commute two routes allow.</p>
       </div>
     </section>
   `;
@@ -135,14 +97,10 @@ export function initChapter1(): void {
   const splitValueEl = document.getElementById('ch1-split-value');
   const autoSwitch = document.getElementById('ch1-auto-switch') as HTMLButtonElement | null;
   const unbalanceBtn = document.getElementById('ch1-unbalance-btn') as HTMLButtonElement | null;
-  const topPill = document.getElementById('ch1-top-pill');
-  const botPill = document.getElementById('ch1-bot-pill');
-  const avgPill = document.getElementById('ch1-avg-pill');
   const statusText = document.getElementById('ch1-status-text');
-  const eqTag = document.getElementById('ch1-eq-tag');
-  const dotEl = document.getElementById('ch1-dot');
-  const inspectorEl = document.getElementById('ch1-inspector');
+  const inspectorTextEl = document.getElementById('ch1-inspector-text');
   const inspectorFormulaEl = document.getElementById('ch1-inspector-formula');
+  const roadBarEl = document.getElementById('ch1-road-bar');
 
   if (!canvasEl || !slider || !autoSwitch) return;
 
@@ -160,14 +118,23 @@ export function initChapter1(): void {
 
   const evalCurrent = () => evaluatePathFlows(network, enumerateOpenPaths(network), pathFlows);
 
+  const syncInspectorButtons = () => {
+    if (!roadBarEl) return;
+    roadBarEl.querySelectorAll<HTMLButtonElement>('[data-inspect-edge]').forEach((btn) => {
+      const isActive = selectedEdge?.id === btn.dataset.inspectEdge;
+      btn.setAttribute('aria-pressed', String(isActive));
+      btn.classList.toggle('is-active', isActive);
+    });
+  };
+
   const renderInspector = () => {
     const edge = hoveredEdge ?? selectedEdge;
-    if (!inspectorEl || !inspectorFormulaEl) return;
+    if (!inspectorTextEl || !inspectorFormulaEl) return;
     const res = evalCurrent();
     if (!edge) {
-      inspectorEl.firstElementChild!.innerHTML =
-        '<strong>Road Inspector:</strong> Hover or click any road segment to inspect its formula and live traffic.';
-      inspectorFormulaEl.textContent = 'N = 4,000 commuters';
+      inspectorTextEl.textContent = 'Select a road to see the calculation.';
+      inspectorFormulaEl.textContent = '4,000 drivers';
+      syncInspectorButtons();
       return;
     }
     const st = res.edgeStates[edge.id];
@@ -175,16 +142,20 @@ export function initChapter1(): void {
     const tt = st.travelTime.toFixed(1);
     const desc =
       edge.kind === 'bridge'
-        ? `Narrow bridge: every 100 cars adds +1 min.`
-        : `Wide highway: steady 45 min regardless of traffic.`;
-    inspectorEl.firstElementChild!.innerHTML = `<strong>${edge.label}:</strong> ${desc}`;
-    inspectorFormulaEl.textContent = `${edge.formulaLabel} · ${flow.toLocaleString()} cars → ${tt} min`;
+        ? `1 minute per 100 cars`
+        : `45 minutes in any traffic`;
+    inspectorTextEl.innerHTML = `<strong>${edge.label}:</strong> ${desc}`;
+    inspectorFormulaEl.textContent = edge.kind === 'bridge'
+      ? `${flow.toLocaleString()} ÷ 100 = ${tt} min`
+      : `${flow.toLocaleString()} cars · ${tt} min`;
+    syncInspectorButtons();
   };
 
   const view = new TransitNetworkCanvas(canvasEl, network, evalCurrent(), {
     height: 310,
-    showFormulas: true,
-    showFlowCounts: true,
+    showFrame: false,
+    showFormulas: false,
+    showFlowCounts: false,
     onEdgeHover: (edge) => {
       hoveredEdge = edge;
       renderInspector();
@@ -195,6 +166,33 @@ export function initChapter1(): void {
       renderInspector();
     },
   });
+
+  if (roadBarEl) {
+    roadBarEl.innerHTML = network.edges
+      .map(
+        (e) =>
+          `<button type="button" class="puzzle-road-chip" data-inspect-edge="${e.id}" aria-pressed="false"><span>${e.label}</span></button>`
+      )
+      .join('');
+    roadBarEl.querySelectorAll<HTMLButtonElement>('[data-inspect-edge]').forEach((btn) => {
+      const edge = network.edges.find((e) => e.id === btn.dataset.inspectEdge) ?? null;
+      btn.addEventListener('click', () => {
+        selectedEdge = selectedEdge?.id === edge?.id ? null : edge;
+        view.setSelectedEdge(selectedEdge?.id ?? null);
+        renderInspector();
+      });
+      btn.addEventListener('focus', () => {
+        hoveredEdge = edge;
+        view.setSelectedEdge(edge?.id ?? null);
+        renderInspector();
+      });
+      btn.addEventListener('blur', () => {
+        hoveredEdge = null;
+        view.setSelectedEdge(selectedEdge?.id ?? null);
+        renderInspector();
+      });
+    });
+  }
 
   const updateUI = (force = false) => {
     const now = performance.now();
@@ -208,49 +206,20 @@ export function initChapter1(): void {
     const botPf = res.pathFlows.find((p) => p.path.id === 'SB>BT');
     const topT = topPf?.travelTime ?? 65;
     const botT = botPf?.travelTime ?? 65;
-    const avgT = res.avgTravelTime;
 
     slider.value = String(topFlow);
     if (splitValueEl) {
       splitValueEl.textContent = `${topFlow.toLocaleString()} North · ${botFlow.toLocaleString()} South`;
     }
 
-    if (topPill) {
-      topPill.innerHTML = `North: <strong>${topT.toFixed(1)} min</strong>`;
-      topPill.className =
-        topT > 69 ? 'metric-pill is-terracotta' : topT < 61 ? 'metric-pill is-sage' : 'metric-pill';
-    }
-    if (botPill) {
-      botPill.innerHTML = `South: <strong>${botT.toFixed(1)} min</strong>`;
-      botPill.className =
-        botT > 69 ? 'metric-pill is-terracotta' : botT < 61 ? 'metric-pill is-sage' : 'metric-pill';
-    }
-    if (avgPill) {
-      avgPill.innerHTML = `Avg: <strong>${avgT.toFixed(1)} min</strong>`;
-      avgPill.className = avgT <= 65.5 ? 'metric-pill is-sage' : 'metric-pill is-amber';
-    }
-
-    const balanced = Math.abs(topT - botT) < 0.6;
-    if (dotEl) {
-      dotEl.className = balanced ? 'plate-code-dot' : 'plate-code-dot is-amber';
-    }
-    if (eqTag) {
-      eqTag.textContent = balanced ? 'NASH EQUILIBRIUM ✓' : 'UNBALANCED';
-      eqTag.style.color = balanced ? 'var(--sage)' : 'var(--amber)';
-    }
     if (statusText) {
-      if (balanced) {
-        statusText.innerHTML =
-          'Balanced! Both North and South take <strong>65.0 min</strong>, so nobody can save time by switching.';
-      } else if (topT > botT) {
-        statusText.innerHTML = autoMode
-          ? `Drivers are fleeing the crowded North bridge (<strong>${topT.toFixed(1)} min</strong>) for the faster South route (<strong>${botT.toFixed(1)} min</strong>)…`
-          : `North is jammed (<strong>${topT.toFixed(1)} min</strong>) while South flows faster (<strong>${botT.toFixed(1)} min</strong>). Flip <strong>Let Drivers Decide</strong> to watch them equalize.`;
-      } else {
-        statusText.innerHTML = autoMode
-          ? `Drivers are shifting from South (<strong>${botT.toFixed(1)} min</strong>) toward the emptier North bridge (<strong>${topT.toFixed(1)} min</strong>)…`
-          : `South is jammed (<strong>${botT.toFixed(1)} min</strong>) while North is faster (<strong>${topT.toFixed(1)} min</strong>). Flip <strong>Let Drivers Decide</strong> to watch them equalize.`;
-      }
+      const balanced = Math.abs(topT - botT) < 0.1;
+      statusText.setAttribute('aria-live', autoMode && !balanced ? 'off' : 'polite');
+      const totals = `North <strong>${topT.toFixed(1)} min</strong> · South <strong>${botT.toFixed(1)} min</strong>`;
+      const status = balanced
+        ? `${totals}. Both routes take the same time.`
+        : `${totals}. ${topT < botT ? 'North' : 'South'} is ${Math.abs(topT - botT).toFixed(1)} min faster. Average ${res.avgTravelTime.toFixed(1)} min.`;
+      if (statusText.innerHTML !== status) statusText.innerHTML = status;
     }
 
     if (hoveredEdge || selectedEdge) {
@@ -274,18 +243,24 @@ export function initChapter1(): void {
   });
 
   unbalanceBtn?.addEventListener('click', () => {
-    pathFlows = { 'SA>AT': 3400, 'SB>BT': 600 };
+    const northHeavy = (pathFlows['SA>AT'] ?? 2000) >= 3000;
+    pathFlows = northHeavy
+      ? { 'SA>AT': 800, 'SB>BT': 3200 }
+      : { 'SA>AT': 3200, 'SB>BT': 800 };
     view.setState(network, evalCurrent());
     updateUI(true);
   });
 
   view.setOnTick((dt) => {
-    if (autoMode) {
+    if (autoMode && pathFlows['SA>AT'] !== 2000) {
       pathFlows = stepSelfishDynamics(network, pathFlows, dt, 1.15);
+      const balanced = Math.abs(pathFlows['SA>AT'] - 2000) < 2;
+      if (balanced) pathFlows = { 'SA>AT': 2000, 'SB>BT': 2000 };
       view.setState(network, evalCurrent());
-      updateUI(false);
+      updateUI(balanced);
     }
   });
 
+  renderInspector();
   updateUI(true);
 }

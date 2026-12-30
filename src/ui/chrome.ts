@@ -10,15 +10,15 @@ export const CHAPTER_ITEMS: ChapterNavItem[] = [
   { id: 'hero', num: '0', label: 'Paradox' },
   { id: 'ch1', num: '1', label: 'Balance' },
   { id: 'ch2', num: '2', label: 'Shortcut' },
-  { id: 'ch3', num: '3', label: 'Zones' },
-  { id: 'ch4', num: '4', label: 'City Lab' },
+  { id: 'ch3', num: '3', label: 'Volume' },
+  { id: 'ch4', num: '4', label: 'Puzzles' },
   { id: 'ch5', num: '5', label: 'Sandbox' },
 ];
 
 export function renderTopRail(): string {
   const links = CHAPTER_ITEMS.map(
     (item, idx) => `
-      <a class="rail-link${idx === 0 ? ' is-active' : ''}" href="#${item.id}" data-rail-target="${item.id}">
+      <a class="rail-link${idx === 0 ? ' is-active' : ''}" href="#${item.id}" aria-label="${item.num} ${item.label}" data-rail-target="${item.id}">
         <span class="rail-num">${item.num}</span>
         <span>${item.label}</span>
       </a>`
@@ -78,9 +78,10 @@ export function initTopRailScrollSpy(): void {
       if (activeLink && nav.scrollWidth > nav.clientWidth + 4) {
         const targetLeft =
           activeLink.offsetLeft - nav.clientWidth / 2 + activeLink.clientWidth / 2;
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         nav.scrollTo({
           left: Math.max(0, Math.min(nav.scrollWidth - nav.clientWidth, targetLeft)),
-          behavior: 'smooth',
+          behavior: reduced ? 'auto' : 'smooth',
         });
       }
     }
